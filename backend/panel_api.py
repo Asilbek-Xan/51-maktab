@@ -13,6 +13,8 @@ O'rnatish:
  4) urls.py:  path('api/v1/panel/', include('<app>.panel_api'))  — yoki urlpatterns'ni qo'shing.
 """
 from django.contrib.auth import authenticate
+from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError
 from django.urls import path, include
 from rest_framework import permissions, routers, viewsets
 from rest_framework.authtoken.models import Token
@@ -45,6 +47,40 @@ def login(request):
         return Response({"detail": "Login yoki parol noto'g'ri"}, status=401)
     token, _ = Token.objects.get_or_create(user=user)
     return Response({"token": token.key})
+
+
+@api_view(["POST"])
+@permission_classes([IsSchoolStaff])
+def logout(request):
+    """Tokenni bekor qiladi (Next.js "Chiqish" tugmasi chaqiradi)."""
+    Token.objects.filter(user=request.user).delete()
+    return Response(status=204)
+
+
+@api_view(["GET"])
+@permission_classes([IsSchoolStaff])
+def me(request):
+    return Response({"username": request.user.get_username()})
+
+
+@api_view(["POST"])
+@permission_classes([IsSchoolStaff])
+def change_password(request):
+    """Body: {old_password, new_password} → {detail, token}. Eski token bekor qilinadi, yangisi qaytariladi."""
+    user = request.user
+    old = request.data.get("old_password") or ""
+    new = request.data.get("new_password") or ""
+    if not user.check_password(old):
+        return Response({"old_password": ["Joriy parol noto'g'ri"]}, status=400)
+    try:
+        validate_password(new, user)
+    except ValidationError as e:
+        return Response({"new_password": list(e.messages)}, status=400)
+    user.set_password(new)
+    user.save(update_fields=["password"])
+    Token.objects.filter(user=user).delete()
+    token = Token.objects.create(user=user)
+    return Response({"detail": "Parol o'zgartirildi", "token": token.key})
 
 
 class PanelViewSet(viewsets.ModelViewSet):
@@ -88,6 +124,9 @@ router.register("messages", MessageViewSet, basename="panel-messages")
 
 urlpatterns = [
     path("login/", login),
+    path("logout/", logout),
+    path("me/", me),
+    path("change-password/", change_password),
     path("school/", SchoolView.as_view()),
     path("", include(router.urls)),
 ]

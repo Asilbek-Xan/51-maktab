@@ -1,14 +1,13 @@
 import { cookies } from 'next/headers';
 import Link from 'next/link';
-import { API_BASE_URL, API_V1_PREFIX } from '@/lib/api';
 import { COOKIE, RESOURCES } from '@/lib/panel';
+import { PANEL_API_URL } from '@/lib/panel-server';
 
 export const dynamic = 'force-dynamic';
-const PANEL_PREFIX = (process.env.PANEL_API_PREFIX || `${API_V1_PREFIX}/panel`).replace(/\/$/, '');
 
 async function count(endpoint: string, token: string): Promise<number | null> {
   try {
-    const r = await fetch(`${API_BASE_URL}${PANEL_PREFIX}/${endpoint}/?page_size=1`, { headers: { Authorization: `Token ${token}` }, cache: 'no-store' });
+    const r = await fetch(`${PANEL_API_URL}/${endpoint}/?page_size=1`, { headers: { Authorization: `Token ${token}` }, cache: 'no-store', signal: AbortSignal.timeout(20_000) });
     if (!r.ok) return null;
     const d = await r.json();
     return Array.isArray(d) ? d.length : (d.count ?? null);

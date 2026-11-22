@@ -1,9 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { revalidatePath, revalidateTag } from 'next/cache';
-import { API_BASE_URL, API_V1_PREFIX, clearApiMemoryCache } from '@/lib/api';
+import { clearApiMemoryCache } from '@/lib/api';
 import { COOKIE } from '@/lib/panel';
-
-const PANEL_PREFIX = (process.env.PANEL_API_PREFIX || `${API_V1_PREFIX}/panel`).replace(/\/$/, '');
+import { PANEL_API_URL } from '@/lib/panel-server';
 
 /** Brauzer → Next (token httpOnly cookie'da) → Django panel API. Token hech qachon brauzer JS'iga chiqmaydi. */
 async function proxy(req: NextRequest, { params }: { params: { path: string[] } }) {
@@ -12,8 +11,13 @@ async function proxy(req: NextRequest, { params }: { params: { path: string[] } 
 
   // Hamma so'rov (o'qish ham) panel API'ga boradi: ommaviy API 30 soniya keshlanadi,
   // faqat e'lon qilingan yozuvlarni va qisqartirilgan maydonlarni (masalan, yangilik matnisiz) qaytaradi.
-  const suffix = params.path.filter(Boolean).join('/');
-  const url = `${API_BASE_URL}${PANEL_PREFIX}/${suffix}/${req.nextUrl.search}`;
+  const segments = params.path.filter(Boolean);
+  // "../" bilan panel API'dan tashqaridagi manzillarga chiqib ketishning oldini olamiz
+  if (segments.some((s) => s === '.' || s === '..' || s.includes('/'))) {
+    return NextResponse.json({ error: 'Noto‘g‘ri manzil' }, { status: 400 });
+  }
+  const suffix = segments.join('/');
+  const url = `${PANEL_API_URL}/${suffix}/${req.nextUrl.search}`;
   const headers: Record<string, string> = { Authorization: `Token ${token}` };
   const ct = req.headers.get('content-type');
   if (ct) headers['Content-Type'] = ct;

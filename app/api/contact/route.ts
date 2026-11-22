@@ -1,7 +1,6 @@
 import { NextResponse } from 'next/server';
 import { normalizeUzPhone } from '@/lib/phone';
-
-const API_BASE_URL = (process.env.API_BASE_URL || process.env.NEXT_PUBLIC_API_URL || 'https://maktab51.pythonanywhere.com').replace(/\/$/, '');
+import { API_BASE_URL, API_V1_PREFIX } from '@/lib/api';
 
 // Yangi murojaat haqida Telegram xabari (ixtiyoriy). Ikkalasi ham .env da bo'lsa ishlaydi.
 const TELEGRAM_BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN;
@@ -90,19 +89,21 @@ export async function POST(request: Request) {
   if (typeof raw.elapsed === 'number' && raw.elapsed < MIN_FILL_MS) {
     return NextResponse.json({ error: 'Forma juda tez yuborildi. Bir necha soniyadan so‘ng qayta urinib ko‘ring.' }, { status: 400 });
   }
+  // Avval tekshiruv: noto'g'ri to'ldirilgan forma limitni "yeb" qo'ymasin
+  const checked = validate(body);
+  if ('error' in checked) return NextResponse.json({ error: checked.error }, { status: 400 });
+
   if (rateLimited(clientIp(request))) {
     return NextResponse.json({ error: 'Juda ko‘p murojaat yuborildi. 10 daqiqadan so‘ng qayta urinib ko‘ring.' }, { status: 429 });
   }
 
-  const checked = validate(body);
-  if ('error' in checked) return NextResponse.json({ error: checked.error }, { status: 400 });
-
   try {
-    const upstream = await fetch(`${API_BASE_URL}/api/v1/contact/`, {
+    const upstream = await fetch(`${API_BASE_URL}${API_V1_PREFIX}/contact/`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(checked.data),
       cache: 'no-store',
+      signal: AbortSignal.timeout(20_000),
     });
     const contentType = upstream.headers.get('content-type') || '';
     const payload = contentType.includes('application/json')
@@ -111,8 +112,8 @@ export async function POST(request: Request) {
     if (upstream.ok) await notifyTelegram(checked.data);
     return NextResponse.json(payload, { status: upstream.status });
   } catch (error) {
-    const message = error instanceof Error ? error.message : 'Backend API bilan bog‘lanib bo‘lmadi';
-    console.error('Contact API proxy error:', message);
-    return NextResponse.json({ error: message }, { status: 502 });
+    // Ichki xato matni (masalan "fetch failed") foydalanuvchiga ko'rsatilmaydi — faqat logga
+    console.error('Contact API proxy error:', error instanceof Error ? error.message : error);
+    return NextResponse.json({ error: 'Serverga ulanib bo‘lmadi. Birozdan so‘ng qayta urinib ko‘ring.' }, { status: 502 });
   }
 }

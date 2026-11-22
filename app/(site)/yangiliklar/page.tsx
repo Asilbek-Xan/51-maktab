@@ -3,18 +3,14 @@ import PageBanner from '@/components/PageBanner';
 import NewsCard from '@/components/NewsCard';
 import { safeGet, NewsItem, Paginated } from '@/lib/api';
 import JsonLd from '@/components/JsonLd';
-import { absoluteSiteUrl, SITE_URL } from '@/lib/site';
+import { absoluteSiteUrl, pageMetadata } from '@/lib/site';
 import Link from 'next/link';
 import EmptyState from '@/components/EmptyState';
 import { Search } from 'lucide-react';
 
 export const revalidate = 60;
 
-export const metadata: Metadata = {
-  title: 'Yangiliklar va e’lonlar',
-  description: 'Muzrabot tumani 51-sonli maktabining yangiliklari, yutuqlari va rasmiy e’lonlari.',
-  ...(SITE_URL ? { alternates: { canonical: absoluteSiteUrl('/yangiliklar') }, openGraph: { title: 'Yangiliklar va e’lonlar | 51-sonli maktab', description: 'Maktab hayotidagi voqealar, yutuqlar va rasmiy e’lonlar.', url: absoluteSiteUrl('/yangiliklar'), type: 'website' as const, siteName: '51-sonli maktab', locale: 'uz_UZ', images: [absoluteSiteUrl('/og-image.png')!] }, twitter: { card: 'summary_large_image' as const, title: 'Yangiliklar va e’lonlar | 51-sonli maktab', description: 'Maktab hayotidagi voqealar, yutuqlar va rasmiy e’lonlar.', images: [absoluteSiteUrl('/og-image.png')!] } } : {}),
-};
+export const metadata: Metadata = pageMetadata('/yangiliklar', 'Yangiliklar va e’lonlar', 'Muzrabot tumani 51-sonli maktabining yangiliklari, yutuqlari va rasmiy e’lonlari.', 'Maktab hayotidagi voqealar, yutuqlar va rasmiy e’lonlar.');
 
 export default async function NewsPage({ searchParams }: { searchParams: { page?: string; q?: string } }) {
   const currentPage = Math.max(1, Number.parseInt(searchParams.page || '1', 10) || 1);

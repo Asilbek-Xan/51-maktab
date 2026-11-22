@@ -44,23 +44,28 @@ export interface Resource {
   readOnly?: boolean;       // faqat ko'rish va o'chirish (murojaatlar)
   singleton?: boolean;      // bitta yozuv (maktab ma'lumoti)
   titleField: string;
+  /**
+   * Django'dagi "saytda ko'rsatish" maydoni. Backend yangi yozuvni sukut bo'yicha yashirin (false) saqlaydi,
+   * shuning uchun formada doim chiqadi va yangi yozuvda yoqilgan turadi. Ro'yxat bo'sh bo'lsa ham ishlaydi.
+   */
+  visibilityField?: string;
 }
 
 export const RESOURCES: Resource[] = [
   {
-    key: 'news', title: 'Yangiliklar va e’lonlar', single: 'yangilik', endpoint: 'news', titleField: 'title',
+    key: 'news', visibilityField: 'is_published', title: 'Yangiliklar va e’lonlar', single: 'yangilik', endpoint: 'news', titleField: 'title',
     columns: [{ name: 'image', label: 'Rasm', kind: 'image' }, { name: 'title', label: 'Sarlavha' }, { name: 'kind_label', label: 'Turi' }, { name: 'is_pinned', label: 'Muhim', kind: 'bool' }, { name: 'published_at', label: 'Sana', kind: 'date' }],
     fields: [
       { name: 'title', label: 'Sarlavha', type: 'text', required: true },
       { name: 'kind', label: 'Turi', type: 'select', required: true, options: [{ value: 'yangilik', label: 'Yangilik' }, { value: 'elon', label: 'E’lon' }] },
       { name: 'summary', label: 'Qisqa mazmuni', type: 'textarea' },
-      { name: 'content', label: 'To‘liq matn', type: 'textarea' },
+      { name: 'content', label: 'To‘liq matn', type: 'textarea', required: true },
       { name: 'image', label: 'Rasm', type: 'image' },
       { name: 'is_pinned', label: 'Muhim (tepada turadi)', type: 'checkbox' },
     ],
   },
   {
-    key: 'teachers', title: 'Rahbariyat va xodimlar', single: 'xodim', endpoint: 'teachers', titleField: 'full_name',
+    key: 'teachers', visibilityField: 'is_active', title: 'Rahbariyat va xodimlar', single: 'xodim', endpoint: 'teachers', titleField: 'full_name',
     columns: [{ name: 'photo', label: 'Rasm', kind: 'image' }, { name: 'full_name', label: 'F.I.Sh.' }, { name: 'position', label: 'Lavozim' }, { name: 'subject', label: 'Fan' }, { name: 'category_label', label: 'Toifa' }],
     fields: [
       { name: 'full_name', label: 'F.I.Sh.', type: 'text', required: true },
@@ -79,7 +84,7 @@ export const RESOURCES: Resource[] = [
     ],
   },
   {
-    key: 'achievements', title: 'Yutuqlar', single: 'yutuq', endpoint: 'achievements', titleField: 'title',
+    key: 'achievements', visibilityField: 'is_published', title: 'Yutuqlar', single: 'yutuq', endpoint: 'achievements', titleField: 'title',
     columns: [{ name: 'image', label: 'Rasm', kind: 'image' }, { name: 'title', label: 'Yutuq' }, { name: 'student_name', label: 'O‘quvchi' }, { name: 'grade', label: 'Sinf' }, { name: 'level_label', label: 'Daraja' }, { name: 'place', label: 'O‘rin' }, { name: 'date', label: 'Sana', kind: 'date' }],
     fields: [
       { name: 'title', label: 'Yutuq nomi', type: 'text', required: true },
@@ -100,7 +105,7 @@ export const RESOURCES: Resource[] = [
     ],
   },
   {
-    key: 'banners', title: 'Bosh sahifa bannerlari', single: 'banner', endpoint: 'banners', titleField: 'title',
+    key: 'banners', visibilityField: 'is_active', title: 'Bosh sahifa bannerlari', single: 'banner', endpoint: 'banners', titleField: 'title',
     columns: [{ name: 'image', label: 'Rasm', kind: 'image' }, { name: 'title', label: 'Sarlavha' }, { name: 'subtitle', label: 'Matn' }],
     fields: [
       { name: 'title', label: 'Sarlavha', type: 'text', required: true },

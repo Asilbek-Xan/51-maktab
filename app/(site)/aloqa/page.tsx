@@ -6,15 +6,11 @@ import { safeGet, SchoolProfile } from '@/lib/api';
 import JsonLd from '@/components/JsonLd';
 import SchoolMap from '@/components/SchoolMap';
 import EmptyState from '@/components/EmptyState';
-import { absoluteSiteUrl, schoolGeo, SITE_URL } from '@/lib/site';
+import { absoluteSiteUrl, schoolGeo, pageMetadata } from '@/lib/site';
 
 export const revalidate = 60;
 
-export const metadata: Metadata = {
-  title: 'Aloqa',
-  description: '51-sonli maktabning manzili va aloqa ma’lumotlari. Maktab ma’muriyatiga murojaat yuboring.',
-  ...(SITE_URL ? { alternates: { canonical: absoluteSiteUrl('/aloqa') }, openGraph: { title: 'Aloqa | 51-sonli maktab', description: 'Maktab manzili, aloqa ma’lumotlari va murojaat formasi.', url: absoluteSiteUrl('/aloqa'), type: 'website' as const, siteName: '51-sonli maktab', locale: 'uz_UZ', images: [absoluteSiteUrl('/og-image.png')!] }, twitter: { card: 'summary_large_image' as const, title: 'Aloqa | 51-sonli maktab', description: 'Maktab manzili va aloqa ma’lumotlari.', images: [absoluteSiteUrl('/og-image.png')!] } } : {}),
-};
+export const metadata: Metadata = pageMetadata('/aloqa', 'Aloqa', '51-sonli maktabning manzili va aloqa ma’lumotlari. Maktab ma’muriyatiga murojaat yuboring.', 'Maktab manzili, aloqa ma’lumotlari va murojaat formasi.');
 
 export default async function ContactPage() {
   const school = await safeGet<SchoolProfile>('/school/');

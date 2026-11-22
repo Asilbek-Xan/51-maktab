@@ -7,22 +7,14 @@ import JsonLd from '@/components/JsonLd';
 import AchievementModal from '@/components/AchievementModal';
 import { safeGet, mediaUrl, dateLabel, AchievementItem, Paginated } from '@/lib/api';
 import EmptyState from '@/components/EmptyState';
-import { absoluteSiteUrl, SITE_URL, OG_IMAGE } from '@/lib/site';
+import { absoluteSiteUrl, pageMetadata } from '@/lib/site';
 
 export const revalidate = 60;
 
 const title = 'O‘quvchilar yutuqlari';
 const description = 'Muzrabot tumani 51-sonli maktab o‘quvchilarining tuman, viloyat, respublika va xalqaro olimpiada hamda tanlovlardagi yutuqlari.';
 
-export const metadata: Metadata = {
-  title,
-  description,
-  ...(SITE_URL ? {
-    alternates: { canonical: absoluteSiteUrl('/yutuqlar') },
-    openGraph: { title: `${title} | 51-sonli maktab`, description, url: absoluteSiteUrl('/yutuqlar'), type: 'website' as const, siteName: '51-sonli maktab', locale: 'uz_UZ', images: [absoluteSiteUrl(OG_IMAGE)!] },
-    twitter: { card: 'summary_large_image' as const, title: `${title} | 51-sonli maktab`, description, images: [absoluteSiteUrl(OG_IMAGE)!] },
-  } : {}),
-};
+export const metadata: Metadata = pageMetadata('/yutuqlar', title, description);
 
 const LEVELS = [
   { value: 'xalqaro', label: 'Xalqaro' },

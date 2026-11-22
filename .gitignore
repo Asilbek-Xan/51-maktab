@@ -2,9 +2,13 @@ node_modules/
 .next/
 out/
 build/
-.env
-.env.*
+.vercel
+
+# muhit o'zgaruvchilari (.env.example bundan mustasno)
+.env*
 !.env.example
 
-.vercel
-.env*
+# avtomatik yaratiladigan / tizim fayllari
+*.tsbuildinfo
+desktop.ini
+.DS_Store

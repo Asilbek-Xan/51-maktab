@@ -6,7 +6,8 @@ import type { Resource, Field } from '@/lib/panel';
 import { mediaUrl } from '@/lib/api';
 
 type Row = Record<string, any>;
-const api = (path: string) => `/api/panel/${path}`;
+/** Proxy oxiridagi "/" ni o'zi qo'shadi; "/" bilan so'ralsa Next 308-redirect qilib, har so'rov ikki barobar sekinlashardi. */
+const api = (path: string) => `/api/panel/${path.replace(/\/+(?=\?|$)/, '')}`;
 
 /**
  * Vercel bitta so'rovda 4.5 MB dan ko'p qabul qilmaydi (localhost'da bunday cheklov yo'q).
@@ -102,6 +103,7 @@ export default function ResourceManager({ resource }: { resource: Resource }) {
   // Panel API qaytargan, lekin formada yo'q "ko'rsatish" belgilarini topamiz
   const visKeys = useMemo(() => {
     if (!tracksSite(resource)) return [];
+    if (resource.visibilityField) return [resource.visibilityField];
     const names = new Set(resource.fields.map((f) => f.name));
     return VISIBILITY_KEYS.filter((k) => !names.has(k) && rows.some((row) => typeof row[k] === 'boolean'));
   }, [rows, resource]);
@@ -281,7 +283,9 @@ export default function ResourceManager({ resource }: { resource: Resource }) {
 function RecordForm({ resource, initial, inline, onSaved }: { resource: Resource; initial: Row | null; inline?: boolean; onSaved: (d: Row) => void }) {
   // Bog'langan yozuv {id, full_name} ko'rinishida keladi — formada faqat id saqlanadi
   const norm = (v: any) => (v && typeof v === 'object' && 'id' in v ? String(v.id) : typeof v === 'number' ? String(v) : v);
-  const [values, setValues] = useState<Row>(() => Object.fromEntries(resource.fields.map((f) => [f.name, norm(initial?.[f.name]) ?? (f.type === 'checkbox' ? VISIBILITY_KEYS.includes(f.name) : '')])));
+  // "Saytda ko'rsatish" yangi yozuvda yoqilgan turadi (aks holda backend uni yashirin saqlaydi)
+  const isVisibility = (name: string) => name === resource.visibilityField || VISIBILITY_KEYS.includes(name);
+  const [values, setValues] = useState<Row>(() => Object.fromEntries(resource.fields.map((f) => [f.name, norm(initial?.[f.name]) ?? (f.type === 'checkbox' ? isVisibility(f.name) : '')])));
   const [files, setFiles] = useState<Record<string, File>>({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -342,6 +346,14 @@ function RecordForm({ resource, initial, inline, onSaved }: { resource: Resource
 }
 
 function FieldInput({ f, value, current, file, disabled, onChange, onFile, wide }: { f: Field; value: any; current: any; file?: File; disabled?: boolean; onChange: (v: any) => void; onFile: (f: File) => void; wide?: boolean }) {
+  // Tanlangan rasm uchun vaqtinchalik URL — har renderda yangisi yaratilib, xotira to'lib ketmasin
+  const [filePreview, setFilePreview] = useState<string | null>(null);
+  useEffect(() => {
+    if (!file) { setFilePreview(null); return; }
+    const url = URL.createObjectURL(file);
+    setFilePreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [file]);
   const label = <span className="mb-1.5 block text-sm font-bold">{f.label}{f.required && <span className="text-red-500"> *</span>}</span>;
   const wrap = (child: React.ReactNode) => <label className={`block ${wide ? 'sm:col-span-2' : ''}`}>{label}{child}{f.hint && <span className="mt-1 block text-xs text-slate-400">{f.hint}</span>}</label>;
   if (f.type === 'checkbox') return <label className="flex items-center gap-3 text-sm font-bold"><input type="checkbox" checked={!!value} disabled={disabled} onChange={(e) => onChange(e.target.checked)} className="h-5 w-5 rounded accent-brand-600" /> {f.label}</label>;
@@ -369,7 +381,7 @@ function FieldInput({ f, value, current, file, disabled, onChange, onFile, wide 
       className="field" />);
   }
   if (f.type === 'image') {
-    const preview = file ? URL.createObjectURL(file) : mediaUrl(current);
+    const preview = filePreview ?? mediaUrl(current);
     return wrap(<div className="flex items-center gap-4">
       {preview ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={preview} alt="" className="h-16 w-16 rounded-2xl object-cover" /> : <span className="h-16 w-16 rounded-2xl bg-slate-100" />}
       <input type="file" accept="image/*" onChange={(e) => e.target.files?.[0] && onFile(e.target.files[0])} className="text-sm file:mr-3 file:rounded-full file:border-0 file:bg-brand-50 file:px-4 file:py-2 file:font-bold file:text-brand-700 hover:file:bg-brand-100" />

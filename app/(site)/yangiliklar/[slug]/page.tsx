@@ -1,3 +1,4 @@
+import { cache } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { notFound } from 'next/navigation';
@@ -13,18 +14,26 @@ export const revalidate = 60;
 
 type Props = { params: { slug: string } };
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  let item: NewsItem | null = null;
-  try { item = await apiGet<NewsItem>(`/news/${params.slug}/`); } catch { /* ro'yxatdan qidiramiz */ }
-  if (!item?.title) {
-    let pageNumber = 1;
-    while (!item?.title) {
-      const list = await safeGet<Paginated<NewsItem>>(`/news/?page=${pageNumber}&page_size=100`);
-      item = list?.results.find((news) => news.slug === params.slug) ?? item;
-      if (!list?.next) break;
-      pageNumber += 1;
-    }
+/**
+ * Avval alohida endpoint, bo'lmasa ro'yxatdan topamiz (keshlangan).
+ * `cache` — generateMetadata va sahifa bitta so'rovda API'ga ikki marta urmasin.
+ */
+const getNewsItem = cache(async (slug: string): Promise<NewsItem | null> => {
+  try {
+    const item = await apiGet<NewsItem>(`/news/${encodeURIComponent(slug)}/`);
+    if (item?.title) return item;
+  } catch { /* ro'yxatdan qidiramiz */ }
+  for (let page = 1; page <= 20; page++) {
+    const list = await safeGet<Paginated<NewsItem>>(`/news/?page=${page}&page_size=100`);
+    const found = list?.results.find((n) => n.slug === slug);
+    if (found) return found;
+    if (!list?.next) break;
   }
+  return null;
+});
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const item = await getNewsItem(params.slug);
   if (!item) return { title: 'Yangilik topilmadi', robots: { index: false, follow: true } };
 
   const description = (item.summary || item.content || item.title).replace(/\s+/g, ' ').trim().slice(0, 160);
@@ -47,25 +56,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-export default async function NewsDetail({ params }: { params: { slug: string } }) {
-  // Avval alohida endpoint, bo'lmasa ro'yxatdan topamiz (keshlangan).
-  let item: NewsItem | null = null;
-  try { item = await apiGet<NewsItem>(`/news/${params.slug}/`); } catch { /* ro'yxatdan qidiramiz */ }
-  if (!item || !item.title) {
-    let pageNumber = 1;
-    while (!item?.title) {
-      const list = await safeGet<Paginated<NewsItem>>(`/news/?page=${pageNumber}&page_size=100`);
-      item = list?.results.find((n) => n.slug === params.slug) ?? item;
-      if (!list?.next) break;
-      pageNumber += 1;
-    }
-  }
+export default async function NewsDetail({ params }: Props) {
+  const item = await getNewsItem(params.slug);
   if (!item) notFound();
   const img = mediaUrl(item.image);
   const latest = await safeGet<Paginated<NewsItem>>('/news/?page_size=7');
-  const others = (latest?.results ?? []).filter((n) => n.slug !== item!.slug);
+  const others = (latest?.results ?? []).filter((n) => n.slug !== item.slug);
   // Avval shu turdagi (yangilik / e'lon), keyin qolganlari
-  const related = [...others.filter((n) => n.kind === item!.kind), ...others.filter((n) => n.kind !== item!.kind)].slice(0, 3);
+  const related = [...others.filter((n) => n.kind === item.kind), ...others.filter((n) => n.kind !== item.kind)].slice(0, 3);
 
   return (
     <>

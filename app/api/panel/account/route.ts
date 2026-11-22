@@ -1,13 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { cookies } from 'next/headers';
-import { API_BASE_URL, API_V1_PREFIX } from '@/lib/api';
 import { COOKIE } from '@/lib/panel';
-
-const PANEL_PREFIX = (process.env.PANEL_API_PREFIX || `${API_V1_PREFIX}/panel`).replace(/\/$/, '');
-
-function setToken(token: string) {
-  cookies().set(COOKIE, token, { httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production', path: '/', maxAge: 60 * 60 * 12 });
-}
+import { PANEL_API_URL, setPanelToken } from '@/lib/panel-server';
 
 /** DRF xato javobidan o'qiladigan matn */
 function errorText(data: unknown, fallback: string) {
@@ -24,7 +17,7 @@ export async function GET(req: NextRequest) {
   const token = req.cookies.get(COOKIE)?.value;
   if (!token) return NextResponse.json({ error: 'Kirish talab qilinadi' }, { status: 401 });
   try {
-    const me = await fetch(`${API_BASE_URL}${PANEL_PREFIX}/me/`, { headers: { Authorization: `Token ${token}` }, cache: 'no-store' });
+    const me = await fetch(`${PANEL_API_URL}/me/`, { headers: { Authorization: `Token ${token}` }, cache: 'no-store', signal: AbortSignal.timeout(20_000) });
     if (me.status === 401) return NextResponse.json({ error: 'Sessiya tugagan, qayta kiring' }, { status: 401 });
     const data = await me.json().catch(() => ({}));
     return NextResponse.json({ username: data?.username ?? '' });
@@ -49,7 +42,7 @@ export async function POST(req: NextRequest) {
   if (newPassword.length < 8) return NextResponse.json({ error: 'Yangi parol kamida 8 belgi bo‘lsin' }, { status: 400 });
 
   try {
-    const r = await fetch(`${API_BASE_URL}${PANEL_PREFIX}/change-password/`, {
+    const r = await fetch(`${PANEL_API_URL}/change-password/`, {
       method: 'POST',
       headers: { Authorization: `Token ${token}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({ old_password: current, new_password: newPassword }),
@@ -63,7 +56,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: errorText(data, 'Saqlab bo‘lmadi') }, { status: r.status });
     }
     // Django eski tokenni bekor qiladi va yangisini qaytaradi
-    if (data?.token) setToken(data.token);
+    if (data?.token) setPanelToken(data.token);
     return NextResponse.json({ ok: true, relogin: !data?.token });
   } catch {
     return NextResponse.json({ error: 'Serverga ulanib bo‘lmadi. Qayta urinib ko‘ring.' }, { status: 502 });

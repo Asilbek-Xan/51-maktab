@@ -17,14 +17,15 @@ export function mediaUrl(src: string | null | undefined): string | null {
   return `${API_BASE_URL}${src.startsWith('/') ? '' : '/'}${src}`;
 }
 
-const successfulResponses = new Map<string, { value: unknown; expiresAt: number }>();
+/** API xato bersa qaytariladigan oxirgi muvaffaqiyatli javoblar (zaxira) */
+const successfulResponses = new Map<string, unknown>();
 const pendingResponses = new Map<string, Promise<unknown>>();
 
 export async function apiGet<T>(path: string, revalidate: number = REVALIDATE): Promise<T> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 8000);
   try {
-    const response = await fetch(`${API_BASE_URL}/api/v1${path}`, {
+    const response = await fetch(`${API_BASE_URL}${API_V1_PREFIX}${path}`, {
       next: { revalidate, tags: ['api'] },
       signal: controller.signal,
     });
@@ -53,11 +54,11 @@ export async function safeGet<T>(path: string, revalidate: number = REVALIDATE):
       pendingResponses.set(path, request);
     }
     const value = await request;
-    successfulResponses.set(path, { value, expiresAt: Date.now() + Math.max(0, revalidate) * 1000 });
+    successfulResponses.set(path, value);
     return value;
   } catch (error) {
     console.error('API error:', error instanceof Error ? error.message : error);
-    return cached ? cached.value as T : null;
+    return cached !== undefined ? cached as T : null;
   } finally {
     pendingResponses.delete(path);
   }

@@ -34,7 +34,7 @@ export function useNewMessages(onMessagesPage: boolean) {
 
   const check = useCallback(async () => {
     try {
-      const r = await fetch('/api/panel/messages/?page_size=20', { cache: 'no-store' });
+      const r = await fetch('/api/panel/messages?page_size=20', { cache: 'no-store' });
       if (!r.ok) return;
       const data = await r.json();
       const list: Msg[] = Array.isArray(data) ? data : data?.results ?? [];

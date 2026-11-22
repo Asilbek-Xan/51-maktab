@@ -1,3 +1,5 @@
+import type { Metadata } from 'next';
+
 const configuredSiteUrl = process.env.NEXT_PUBLIC_SITE_URL || process.env.VERCEL_PROJECT_PRODUCTION_URL;
 
 export const SITE_URL = (configuredSiteUrl
@@ -34,5 +36,23 @@ export function schoolGeo(school?: { latitude?: string | null; longitude?: strin
     lng: hasCoords ? lng : null,
     embedUrl: `https://maps.google.com/maps?q=${q}&z=${hasCoords ? 16 : 14}&output=embed`,
     linkUrl: `https://www.google.com/maps/search/?api=1&query=${q}`,
+  };
+}
+
+/**
+ * Oddiy sahifalar uchun bir xil SEO metadata: sarlavha, tavsif va (sayt manzili ma'lum bo'lsa)
+ * canonical, Open Graph va Twitter kartochkasi.
+ */
+export function pageMetadata(path: string, title: string, description: string, shareDescription = description): Metadata {
+  const url = absoluteSiteUrl(path);
+  const image = absoluteSiteUrl(OG_IMAGE);
+  if (!url || !image) return { title, description };
+  const shareTitle = `${title} | ${SITE_NAME}`;
+  return {
+    title,
+    description,
+    alternates: { canonical: url },
+    openGraph: { title: shareTitle, description: shareDescription, url, type: 'website', siteName: SITE_NAME, locale: 'uz_UZ', images: [image] },
+    twitter: { card: 'summary_large_image', title: shareTitle, description: shareDescription, images: [image] },
   };
 }

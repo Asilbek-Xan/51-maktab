@@ -1,6 +1,9 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
+
+export const metadata: Metadata = { title: 'Sahifa topilmadi', robots: { index: false, follow: true } };
 
 export default function NotFound() {
   return (
