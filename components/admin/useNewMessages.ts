@@ -1,11 +1,12 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { syncPushSubscription, type PushState } from './pushClient';
 
 /**
  * Mavjud /api/panel/messages/ endpointini har 30 soniyada tekshiradi (Django'ga o'zgartirish kerak emas).
  * Yangi murojaat kelsa — brauzer bildirishnomasi, sidebar'da son va tab sarlavhasida (N).
- * Faqat admin panel brauzerda ochiq turganda ishlaydi.
+ * Bu so'rovlar panel ochiq turganda ishlaydi; panel yopiq bo'lganda xabarni Web Push (sw.js) yetkazadi.
  */
 const POLL_MS = 30_000;
 const SEEN_KEY = 'panel_seen_message_id';       // "Murojaatlar" sahifasida ko'rilgan eng so'nggi id
@@ -25,12 +26,21 @@ export type NotifyPermission = NotificationPermission | 'unsupported';
 export function useNewMessages(onMessagesPage: boolean) {
   const [unread, setUnread] = useState(0);
   const [permission, setPermission] = useState<NotifyPermission>('unsupported');
+  const [push, setPush] = useState<PushState>('off');
+  const pushOn = useRef(false);
   const latestId = useRef(0);
   const baseTitle = useRef('');
 
+  const sync = useCallback(async () => {
+    const state = await syncPushSubscription().catch(() => 'off' as PushState);
+    pushOn.current = state === 'on';
+    setPush(state);
+  }, []);
+
   useEffect(() => {
     setPermission(typeof Notification === 'undefined' ? 'unsupported' : Notification.permission);
-  }, []);
+    sync(); // ruxsat avval berilgan bo'lsa — qurilmani qayta ro'yxatga olamiz
+  }, [sync]);
 
   const check = useCallback(async () => {
     try {
@@ -55,7 +65,8 @@ export function useNewMessages(onMessagesPage: boolean) {
       if (fresh.length) {
         writeNum(NOTIFIED_KEY, newest);
         window.dispatchEvent(new Event('panel:new-messages')); // ochiq ro'yxat yangilansin
-        if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+        // Push yoqilgan bo'lsa bildirishnomani server yuboradi — ikki marta chiqmasin
+        if (!pushOn.current && typeof Notification !== 'undefined' && Notification.permission === 'granted') {
           const last = fresh[fresh.length - 1];
           const n = new Notification(fresh.length > 1 ? `${fresh.length} ta yangi murojaat` : 'Yangi murojaat', {
             body: [last.name, last.phone].filter(Boolean).join(' · ') + (last.message ? `\n${last.message.slice(0, 120)}` : ''),
@@ -89,8 +100,10 @@ export function useNewMessages(onMessagesPage: boolean) {
 
   const enableNotifications = useCallback(async () => {
     if (typeof Notification === 'undefined') return;
-    setPermission(await Notification.requestPermission());
-  }, []);
+    const result = await Notification.requestPermission();
+    setPermission(result);
+    if (result === 'granted') await sync();
+  }, [sync]);
 
-  return { unread, permission, enableNotifications };
+  return { unread, permission, push, enableNotifications };
 }

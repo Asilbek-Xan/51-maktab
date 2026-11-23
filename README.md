@@ -14,6 +14,12 @@ Bu bo'lmasa sitemap bo'sh qaytadi, canonical, JSON-LD va OG rasmlar chiqmaydi.
 **Murojaat → Telegram:** `TELEGRAM_BOT_TOKEN` (@BotFather'dan) va `TELEGRAM_CHAT_ID` (xabar boradigan chat/guruh ID)
 o'rnatilsa, har bir yangi murojaat Telegram'ga yuboriladi. Ular bo'lmasa murojaat faqat admin panelga tushadi.
 
+**Murojaat → push bildirishnoma (sayt yopiq bo'lsa ham):** admin panelda "Bildirishnomani yoqish" bosilgan
+qurilmalarga har bir yangi murojaat haqida bildirishnoma keladi. Vercel'da kerak:
+`VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` (`npx web-push generate-vapid-keys`) va Upstash Redis
+(Vercel → Storage → Upstash for Redis — `KV_REST_API_URL`/`KV_REST_API_TOKEN` avtomatik qo'shiladi).
+Ular bo'lmasa bildirishnoma faqat panel ochiq turganda keladi. iPhone'da: Safari → Ulashish → Bosh ekranga qo'shish.
+
 **Xarita:** admin paneldagi maktab ma'lumotiga `latitude`/`longitude` kiritilsa — xarita aniq nuqtani ko'rsatadi.
 Aks holda `lib/site.ts` dagi `SCHOOL_LOCATION` (manzil bo'yicha qidiruv) ishlatiladi.
 

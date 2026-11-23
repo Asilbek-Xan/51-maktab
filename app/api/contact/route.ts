@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { normalizeUzPhone } from '@/lib/phone';
 import { API_BASE_URL, API_V1_PREFIX } from '@/lib/api';
+import { sendPushToAll } from '@/lib/push';
 
 // Yangi murojaat haqida Telegram xabari (ixtiyoriy). Ikkalasi ham .env da bo'lsa ishlaydi.
 const TELEGRAM_BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN;
@@ -51,6 +52,21 @@ async function notifyTelegram({ name, phone, email, message }: ContactInput) {
   } catch (error) {
     // Telegram ishlamasa ham murojaat saqlangan — foydalanuvchiga xato ko'rsatmaymiz.
     console.error('Telegram notify error:', error instanceof Error ? error.message : error);
+  }
+}
+
+/** Admin panelda bildirishnomani yoqqan hamma qurilmalarga (panel yopiq bo'lsa ham) */
+async function notifyAdmins({ name, phone, message }: ContactInput) {
+  try {
+    await sendPushToAll({
+      title: 'Yangi murojaat — 51-maktab',
+      body: `${name} · ${phone}\n${message.slice(0, 140)}`,
+      url: '/admin/messages',
+      tag: 'panel-new-message',
+    });
+  } catch (error) {
+    // Push ishlamasa ham murojaat saqlangan — foydalanuvchiga xato ko'rsatmaymiz.
+    console.error('Push notify error:', error instanceof Error ? error.message : error);
   }
 }
 
@@ -109,7 +125,7 @@ export async function POST(request: Request) {
     const payload = contentType.includes('application/json')
       ? await upstream.json()
       : { error: await upstream.text() };
-    if (upstream.ok) await notifyTelegram(checked.data);
+    if (upstream.ok) await Promise.all([notifyTelegram(checked.data), notifyAdmins(checked.data)]);
     return NextResponse.json(payload, { status: upstream.status });
   } catch (error) {
     // Ichki xato matni (masalan "fetch failed") foydalanuvchiga ko'rsatilmaydi — faqat logga
