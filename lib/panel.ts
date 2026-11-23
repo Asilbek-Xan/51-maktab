@@ -114,7 +114,7 @@ export const RESOURCES: Resource[] = [
       { name: 'subtitle', label: 'Matn', type: 'textarea' },
       { name: 'image', label: 'Rasm', type: 'image' },
       { name: 'button_text', label: 'Tugma matni', type: 'text' },
-      { name: 'link_url', label: 'Tugma havolasi', type: 'text' },
+      { name: 'link_url', label: 'Tugma havolasi', type: 'text', hint: 'Sayt ichidagi sahifa: /aloqa, /yangiliklar, /yutuqlar … yoki to‘liq manzil https://…' },
     ],
   },
   {

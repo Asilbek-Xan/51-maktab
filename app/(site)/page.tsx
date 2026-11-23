@@ -32,6 +32,12 @@ const directions = [
   { icon: Palette, title: 'San’at va to‘garaklar', text: 'Qo‘shiq, raqs va amaliy san’at orqali iste’dodni ochish.' },
 ];
 
+/** Banner havolasi faqat sayt ichidagi yo'l (/aloqa) yoki https:// bo'lsin — noto'g'ri qiymat (masalan "C:/...") tugmani buzmasin */
+function safeLink(url?: string | null) {
+  const u = (url || '').trim();
+  return /^\/(?!\/)/.test(u) || /^https?:\/\//i.test(u) ? u : '/aloqa';
+}
+
 export default async function HomePage() {
   const data = await safeGet<HomeData>('/home/');
   const school = data?.school;
@@ -43,7 +49,7 @@ export default async function HomePage() {
     title: b?.title || undefined,
     text: b?.subtitle || fallbackText,
     image: mediaUrl(b?.image),
-    href: b?.link_url || '/aloqa',
+    href: safeLink(b?.link_url),
     button: b?.button_text || 'Murojaat yuborish',
   }));
   const [first, ...rest] = news;
