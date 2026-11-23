@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Plus, Pencil, Trash2, X, Check, Loader2 } from 'lucide-react';
 import type { Resource, Field } from '@/lib/panel';
-import { mediaUrl } from '@/lib/api';
+import { mediaUrl, teacherPhotoUrl } from '@/lib/api';
 
 type Row = Record<string, any>;
 /** Proxy oxiridagi "/" ni o'zi qo'shadi; "/" bilan so'ralsa Next 308-redirect qilib, har so'rov ikki barobar sekinlashardi. */
@@ -128,7 +128,16 @@ export default function ResourceManager({ resource }: { resource: Resource }) {
     window.addEventListener('panel:new-messages', load);
     return () => window.removeEventListener('panel:new-messages', load);
   }, [resource.key, load]);
-  const flash = (m: string) => { setToast(m); setTimeout(() => setToast(''), 3500); };
+  const flash = (m: string, ms = 3500) => { setToast(m); setTimeout(() => setToast(''), ms); };
+
+  // Tavsiya etilgan rasm (masalan, xodim rasmi) qo'yilmagan yozuvlar — namunaviy demo_ rasmlar ham "yo'q" hisoblanadi
+  const photoField = resource.fields.find((f) => f.type === 'image' && f.recommendText);
+  const hasPhoto = (row: Row) => !!(photoField && teacherPhotoUrl(row[photoField.name]));
+  const noPhotoCount = photoField ? rows.filter((row) => !hasPhoto(row)).length : 0;
+  const afterSave = (d: Row) => {
+    if (photoField && !hasPhoto(d)) flash(`Saqlandi. ${photoField.recommendText}`, 6000);
+    else flash('Saqlandi');
+  };
 
   // Ro'yxatda ba'zi maydonlar bo'lmasligi mumkin — tahrirlashdan oldin to'liq yozuvni olamiz.
   const [opening, setOpening] = useState<number | null>(null);
@@ -204,6 +213,12 @@ export default function ResourceManager({ resource }: { resource: Resource }) {
       </div>
 
       {error && <p className="rounded-2xl bg-red-50 p-4 text-sm font-semibold text-red-700">{error}</p>}
+      {!loading && noPhotoCount > 0 && (
+        <p className="rounded-2xl bg-sky-50 p-4 text-sm font-semibold text-sky-800">
+          {noPhotoCount} ta {resource.single}da rasm yo‘q — saytda ularning o‘rnida ism-familiya bosh harflari ko‘rinadi.
+          Rasm qo‘shish uchun ✎ (tahrirlash) tugmasini bosing.
+        </p>
+      )}
       {!loading && hiddenCount > 0 && (
         <p className="rounded-2xl bg-amber-50 p-4 text-sm font-semibold text-amber-800">
           {hiddenCount} ta yozuv saytda ko‘rinmayapti.{' '}
@@ -271,11 +286,11 @@ export default function ResourceManager({ resource }: { resource: Resource }) {
               <h2 className="text-xl font-extrabold">{editing === 'new' ? `Yangi ${resource.single}` : resource.readOnly ? 'Murojaat' : `Tahrirlash`}</h2>
               <button onClick={() => setEditing(null)} aria-label="Yopish" className="rounded-full p-2 hover:bg-slate-100"><X className="h-5 w-5" /></button>
             </div>
-            <RecordForm resource={formResource} initial={editing === 'new' ? null : editing} onSaved={() => { setEditing(null); flash('Saqlandi'); load(); }} />
+            <RecordForm resource={formResource} initial={editing === 'new' ? null : editing} onSaved={(d) => { setEditing(null); afterSave(d); load(); }} />
           </div>
         </div>
       )}
-      {toast && <div className="fixed bottom-6 left-1/2 z-[60] -translate-x-1/2 rounded-full bg-ink px-5 py-2.5 text-sm font-semibold text-white shadow-lg">{toast}</div>}
+      {toast && <div role="status" className="fixed bottom-6 left-1/2 z-[60] w-max max-w-[calc(100%-2rem)] -translate-x-1/2 rounded-2xl bg-ink px-5 py-2.5 text-center text-sm font-semibold text-white shadow-lg">{toast}</div>}
     </div>
   );
 }

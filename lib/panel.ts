@@ -9,6 +9,8 @@ export interface Field {
   relation?: { endpoint: string; labelField: string };
   /** majburiy bo'lmagan select'dagi bo'sh variant matni */
   emptyLabel?: string;
+  /** rasm: majburiy emas, lekin qo'yilmasa eslatma chiqadi (qiymat — eslatma matni) */
+  recommendText?: string;
 }
 
 const opts = (list: string[]) => list.map((v) => ({ value: v, label: v }));
@@ -79,7 +81,7 @@ export const RESOURCES: Resource[] = [
         { value: 'mutaxassis', label: 'Mutaxassis' },
       ] },
       { name: 'experience_years', label: 'Tajriba (yil)', type: 'number', min: 0, max: 70 },
-      { name: 'photo', label: 'Rasm', type: 'image' },
+      { name: 'photo', label: 'Rasm', type: 'image', hint: 'Ixtiyoriy. Qo‘yilmasa saytda ism-familiyaning bosh harflari ko‘rinadi', recommendText: 'Rasm qo‘yilmagan — saytda bosh harflar ko‘rinadi. Keyin tahrirlab qo‘shishingiz mumkin.' },
       { name: 'bio', label: 'Qisqacha ma’lumot', type: 'textarea', hint: '“Rahbariyat” sahifasida xodim kartochkasida ko‘rinadi' },
     ],
   },
