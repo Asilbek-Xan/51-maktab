@@ -18,7 +18,7 @@ export async function POST(req: Request) {
     });
     const data = await r.json().catch(() => ({}));
     if (!r.ok || !data.token) return NextResponse.json({ error: 'Login yoki parol noto‘g‘ri' }, { status: 401 });
-    setPanelToken(data.token);
+    await setPanelToken(data.token);
     return NextResponse.json({ ok: true });
   } catch {
     return NextResponse.json({ error: 'Serverga ulanib bo‘lmadi' }, { status: 502 });
@@ -27,10 +27,11 @@ export async function POST(req: Request) {
 
 export async function DELETE() {
   // Django'dagi tokenni ham bekor qilamiz (xato bo'lsa ham cookie o'chiriladi)
-  const token = cookies().get(COOKIE)?.value;
+  const jar = await cookies();
+  const token = jar.get(COOKIE)?.value;
   if (token) {
     await fetch(`${PANEL_API_URL}/logout/`, { method: 'POST', headers: { Authorization: `Token ${token}` }, cache: 'no-store', signal: AbortSignal.timeout(8000) }).catch(() => null);
   }
-  cookies().delete(COOKIE);
+  jar.delete(COOKIE);
   return NextResponse.json({ ok: true });
 }

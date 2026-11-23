@@ -7,8 +7,8 @@ import { COOKIE } from '@/lib/panel';
 export const PANEL_API_URL = `${API_BASE_URL}${(process.env.PANEL_API_PREFIX || `${API_V1_PREFIX}/panel`).replace(/\/$/, '')}`;
 
 /** Panel tokenini httpOnly cookie'ga yozadi (brauzer JS'i uni ko'rmaydi). */
-export function setPanelToken(token: string) {
-  cookies().set(COOKIE, token, {
+export async function setPanelToken(token: string) {
+  (await cookies()).set(COOKIE, token, {
     httpOnly: true,
     sameSite: 'lax',
     secure: process.env.NODE_ENV === 'production',

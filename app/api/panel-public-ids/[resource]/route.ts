@@ -7,7 +7,8 @@ const ALLOWED = new Set(['news', 'teachers', 'achievements', 'banners']);
 
 export const dynamic = 'force-dynamic';
 
-export async function GET(req: NextRequest, { params }: { params: { resource: string } }) {
+export async function GET(req: NextRequest, props: { params: Promise<{ resource: string }> }) {
+  const params = await props.params;
   if (!req.cookies.get(COOKIE)?.value) return NextResponse.json({ error: 'Kirish talab qilinadi' }, { status: 401 });
   if (!ALLOWED.has(params.resource)) return NextResponse.json({ ids: null });
   const ids: number[] = [];

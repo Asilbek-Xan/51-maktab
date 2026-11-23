@@ -12,7 +12,8 @@ export const revalidate = 60;
 
 export const metadata: Metadata = pageMetadata('/yangiliklar', 'Yangiliklar va e’lonlar', 'Muzrabot tumani 51-sonli maktabining yangiliklari, yutuqlari va rasmiy e’lonlari.', 'Maktab hayotidagi voqealar, yutuqlar va rasmiy e’lonlar.');
 
-export default async function NewsPage({ searchParams }: { searchParams: { page?: string; q?: string } }) {
+export default async function NewsPage(props: { searchParams: Promise<{ page?: string; q?: string }> }) {
+  const searchParams = await props.searchParams;
   const currentPage = Math.max(1, Number.parseInt(searchParams.page || '1', 10) || 1);
   const q = (searchParams.q || '').trim().slice(0, 80);
   const qs = q ? `&search=${encodeURIComponent(q)}` : '';

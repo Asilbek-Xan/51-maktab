@@ -66,7 +66,8 @@ async function searchIds(q: string, all: AchievementItem[]): Promise<Set<number>
   return ids;
 }
 
-export default async function AchievementsPage({ searchParams }: { searchParams: { daraja?: string; q?: string } }) {
+export default async function AchievementsPage(props: { searchParams: Promise<{ daraja?: string; q?: string }> }) {
+  const searchParams = await props.searchParams;
   const all = await getAll();
   const active = LEVELS.some((l) => l.value === searchParams.daraja) ? searchParams.daraja! : '';
   const q = (searchParams.q || '').trim().slice(0, 80);

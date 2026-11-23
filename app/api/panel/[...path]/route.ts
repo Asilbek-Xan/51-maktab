@@ -5,7 +5,8 @@ import { COOKIE } from '@/lib/panel';
 import { PANEL_API_URL } from '@/lib/panel-server';
 
 /** Brauzer → Next (token httpOnly cookie'da) → Django panel API. Token hech qachon brauzer JS'iga chiqmaydi. */
-async function proxy(req: NextRequest, { params }: { params: { path: string[] } }) {
+async function proxy(req: NextRequest, props: { params: Promise<{ path: string[] }> }) {
+  const params = await props.params;
   const token = req.cookies.get(COOKIE)?.value;
   if (!token) return NextResponse.json({ error: 'Kirish talab qilinadi' }, { status: 401 });
 
@@ -33,7 +34,7 @@ async function proxy(req: NextRequest, { params }: { params: { path: string[] } 
     if (req.method !== 'GET' && req.method !== 'HEAD' && r.ok) {
       // sayt keshini darhol yangilash
       clearApiMemoryCache();
-      revalidateTag('api');
+      revalidateTag('api', { expire: 0 }); // darhol eskirsin
       revalidatePath('/', 'layout');
     }
     if (r.status === 401) return NextResponse.json({ error: 'Sessiya tugagan, qayta kiring' }, { status: 401 });

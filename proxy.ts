@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 
 // /admin ichidagi (login'dan tashqari) sahifalarga tokensiz kirishni darhol to'xtatadi.
-export function middleware(req: NextRequest) {
+export function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
   const isPublic = pathname === '/admin/login';
   if (pathname.startsWith('/admin') && !isPublic && !req.cookies.get('panel_token')) {

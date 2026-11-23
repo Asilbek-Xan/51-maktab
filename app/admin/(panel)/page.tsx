@@ -15,7 +15,7 @@ async function count(endpoint: string, token: string): Promise<number | null> {
 }
 
 export default async function Dashboard() {
-  const token = cookies().get(COOKIE)!.value;
+  const token = (await cookies()).get(COOKIE)!.value;
   const list = RESOURCES.filter((r) => !r.singleton);
   const counts = await Promise.all(list.map((r) => count(r.endpoint, token)));
 

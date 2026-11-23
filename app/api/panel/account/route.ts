@@ -56,7 +56,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: errorText(data, 'Saqlab bo‘lmadi') }, { status: r.status });
     }
     // Django eski tokenni bekor qiladi va yangisini qaytaradi
-    if (data?.token) setPanelToken(data.token);
+    if (data?.token) await setPanelToken(data.token);
     return NextResponse.json({ ok: true, relogin: !data?.token });
   } catch {
     return NextResponse.json({ error: 'Serverga ulanib bo‘lmadi. Qayta urinib ko‘ring.' }, { status: 502 });

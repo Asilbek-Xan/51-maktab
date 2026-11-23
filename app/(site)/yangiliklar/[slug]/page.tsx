@@ -12,7 +12,7 @@ import { absoluteSiteUrl, SITE_URL } from '@/lib/site';
 
 export const revalidate = 60;
 
-type Props = { params: { slug: string } };
+type Props = { params: Promise<{ slug: string }> };
 
 /**
  * Avval alohida endpoint, bo'lmasa ro'yxatdan topamiz (keshlangan).
@@ -33,7 +33,7 @@ const getNewsItem = cache(async (slug: string): Promise<NewsItem | null> => {
 });
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const item = await getNewsItem(params.slug);
+  const item = await getNewsItem((await params).slug);
   if (!item) return { title: 'Yangilik topilmadi', robots: { index: false, follow: true } };
 
   const description = (item.summary || item.content || item.title).replace(/\s+/g, ' ').trim().slice(0, 160);
@@ -57,7 +57,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function NewsDetail({ params }: Props) {
-  const item = await getNewsItem(params.slug);
+  const item = await getNewsItem((await params).slug);
   if (!item) notFound();
   const img = mediaUrl(item.image);
   const latest = await safeGet<Paginated<NewsItem>>('/news/?page_size=7');

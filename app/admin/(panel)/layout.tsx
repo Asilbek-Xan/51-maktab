@@ -3,8 +3,8 @@ import { redirect } from 'next/navigation';
 import { COOKIE } from '@/lib/panel';
 import Sidebar from '@/components/admin/Sidebar';
 
-export default function PanelLayout({ children }: { children: React.ReactNode }) {
-  if (!cookies().get(COOKIE)?.value) redirect('/admin/login');
+export default async function PanelLayout({ children }: { children: React.ReactNode }) {
+  if (!(await cookies()).get(COOKIE)?.value) redirect('/admin/login');
   return (
     <div className="lg:flex">
       <Sidebar />
