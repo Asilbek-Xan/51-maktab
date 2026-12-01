@@ -121,15 +121,27 @@ export async function POST(request: Request) {
       cache: 'no-store',
       signal: AbortSignal.timeout(20_000),
     });
-    const contentType = upstream.headers.get('content-type') || '';
-    const payload = contentType.includes('application/json')
-      ? await upstream.json()
-      : { error: await upstream.text() };
-    if (upstream.ok) await Promise.all([notifyTelegram(checked.data), notifyAdmins(checked.data)]);
-    return NextResponse.json(payload, { status: upstream.status });
+    if (upstream.ok) {
+      const payload = await upstream.json().catch(() => null);
+      if (payload === null && upstream.status !== 204) {
+        console.error('[contact] Unexpected Django success response:', upstream.status);
+        return NextResponse.json({ error: 'Murojaat serveridan tasdiq kelmadi.' }, { status: 502 });
+      }
+      await Promise.all([notifyTelegram(checked.data), notifyAdmins(checked.data)]);
+      return upstream.status === 204
+        ? new NextResponse(null, { status: 204 })
+        : NextResponse.json(payload, { status: upstream.status });
+    }
+    if (upstream.status === 400 || upstream.status === 422 || upstream.status === 429) {
+      const payload = await upstream.json().catch(() => ({ error: 'Murojaatni yuborib bo‘lmadi.' }));
+      return NextResponse.json(payload, { status: upstream.status });
+    }
+    console.error('[contact] Unexpected Django response:', upstream.status);
+    return NextResponse.json({ error: 'Murojaat xizmati vaqtincha ishlamayapti. Birozdan so‘ng qayta urinib ko‘ring.' }, { status: 502 });
   } catch (error) {
     // Ichki xato matni (masalan "fetch failed") foydalanuvchiga ko'rsatilmaydi — faqat logga
     console.error('Contact API proxy error:', error instanceof Error ? error.message : error);
-    return NextResponse.json({ error: 'Serverga ulanib bo‘lmadi. Birozdan so‘ng qayta urinib ko‘ring.' }, { status: 502 });
+    const timeout = error instanceof Error && error.name === 'TimeoutError';
+    return NextResponse.json({ error: timeout ? 'Murojaat serveri vaqtida javob bermadi.' : 'Murojaat serveriga ulanib bo‘lmadi. Birozdan so‘ng qayta urinib ko‘ring.' }, { status: timeout ? 504 : 502 });
   }
 }

@@ -6,6 +6,7 @@ import { safeGet, SchoolProfile } from '@/lib/api';
 import JsonLd from '@/components/JsonLd';
 import SchoolMap from '@/components/SchoolMap';
 import EmptyState from '@/components/EmptyState';
+import SectionHead from '@/components/SectionHead';
 import { absoluteSiteUrl, schoolGeo, pageMetadata } from '@/lib/site';
 
 export const revalidate = 60;
@@ -32,22 +33,20 @@ export default async function ContactPage() {
         {info.length > 0 && (
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {info.map(({ label, value, Icon }) => (
-              <div key={label} className="card p-5">
-                <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-2xl bg-brand-50 text-brand-600"><Icon className="h-5 w-5" /></div>
-                <p className="text-xs font-bold text-slate-400">{label}</p>
+              <div key={label} className="card border-t-4 border-t-brand-600 p-5 transition hover:border-t-lime">
+                <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-xl bg-brand-50 text-brand-600"><Icon className="h-5 w-5" /></div>
+                <p className="font-mono text-[11px] font-bold uppercase tracking-[.16em] text-muted">{label}</p>
                 <p className="mt-1 font-bold leading-snug">{label === 'Telefon' ? <a href={`tel:${value?.replace(/[^+\d]/g, '')}`}>{value}</a> : label === 'Elektron pochta' ? <a href={`mailto:${value}`}>{value}</a> : label === 'Manzil' ? <a href={geo.linkUrl} target="_blank" rel="noreferrer">{value}</a> : value}</p>
               </div>
             ))}
           </div>
         )}
-        <SchoolMap school={school} />
-
         <div>
-          <div className="mx-auto mb-8 max-w-2xl text-center">
-            <h2 className="text-3xl font-extrabold tracking-tight sm:text-4xl">Direktorga murojaat</h2>
-            <p className="mt-3 text-slate-500">Formani to‘ldiring — maktab ma’muriyati siz bilan bog‘lanadi.</p>
+          <SectionHead className="mb-12" eyebrow="Murojaat" title="Direktorga murojaat" text="Formani to‘ldiring — maktab ma’muriyati siz bilan bog‘lanadi." />
+          <div className="grid items-stretch gap-6 lg:grid-cols-2">
+            <SchoolMap school={school} className="h-full" />
+            <ContactForm className="h-full" />
           </div>
-          <ContactForm />
         </div>
       </div>
     </div>

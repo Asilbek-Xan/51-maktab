@@ -117,9 +117,12 @@ export default function ResourceManager({ resource }: { resource: Resource }) {
     const key = visKeys.find((k) => row[k] === false);
     if (!key) return;
     const fd = new FormData(); fd.append(key, 'true');
-    const r = await fetch(api(`${resource.endpoint}/${row.id}/`), { method: 'PATCH', body: fd });
-    if (r.ok) { flash('Saytga chiqarildi'); load(); }
-    else { const d = await r.json().catch(() => ({})); flash(`Bo‘lmadi: ${errorText(d, resource) || `HTTP ${r.status}`}`); }
+    try {
+      const r = await fetch(api(`${resource.endpoint}/${row.id}/`), { method: 'PATCH', body: fd });
+      if (r.status === 401) { window.location.href = '/admin/login'; return; }
+      if (r.ok) { flash('Saytga chiqarildi'); load(); }
+      else { const d = await r.json().catch(() => ({})); flash(`Bo‘lmadi: ${errorText(d, resource) || `HTTP ${r.status}`}`); }
+    } catch { flash('Serverga ulanib bo‘lmadi'); }
   }
 
   useEffect(() => { load(); }, [load]);
@@ -208,25 +211,25 @@ export default function ResourceManager({ resource }: { resource: Resource }) {
   return (
     <div className="mx-auto max-w-6xl space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-3xl font-extrabold tracking-tight">{resource.title}</h1>
+        <div><p className="eyebrow">Boshqaruv paneli</p><h1 className="title-bar mt-2 text-3xl font-bold tracking-tight">{resource.title}</h1></div>
         {!resource.readOnly && !resource.singleton && <button onClick={() => setEditing('new')} className="btn-primary"><Plus className="h-4 w-4" /> Qo‘shish</button>}
       </div>
 
-      {error && <p className="rounded-2xl bg-red-50 p-4 text-sm font-semibold text-red-700">{error}</p>}
+      {error && <p className="rounded-xl bg-red-50 p-4 text-sm font-semibold text-red-700">{error}</p>}
       {!loading && noPhotoCount > 0 && (
-        <p className="rounded-2xl bg-sky-50 p-4 text-sm font-semibold text-sky-800">
+        <p className="rounded-xl bg-sky-50 p-4 text-sm font-semibold text-sky-800">
           {noPhotoCount} ta {resource.single}da rasm yo‘q — saytda ularning o‘rnida ism-familiya bosh harflari ko‘rinadi.
           Rasm qo‘shish uchun ✎ (tahrirlash) tugmasini bosing.
         </p>
       )}
       {!loading && hiddenCount > 0 && (
-        <p className="rounded-2xl bg-amber-50 p-4 text-sm font-semibold text-amber-800">
+        <p className="rounded-xl bg-amber-50 p-4 text-sm font-semibold text-amber-800">
           {hiddenCount} ta yozuv saytda ko‘rinmayapti.{' '}
           {visKeys.length ? 'Ularni “Saytga chiqarish” tugmasi bilan yoki tahrirlashda “Saytda ko‘rsatish” belgisini yoqib chiqaring.' : 'Backend ularni ommaviy API’ga bermayapti — Django’dagi filtrni tekshirish kerak.'}
         </p>
       )}
       {!loading && !resource.singleton && selected.size > 0 && (
-        <div className="sticky top-16 z-20 flex flex-wrap items-center gap-3 rounded-2xl bg-ink px-5 py-3 text-sm text-white shadow-lg lg:top-4">
+        <div className="sticky top-16 z-20 flex flex-wrap items-center gap-3 rounded-xl bg-ink px-5 py-3 text-sm text-white shadow-lg lg:top-4">
           <span className="font-bold">{selected.size} ta tanlandi</span>
           <button onClick={() => setSelected(new Set())} className="text-white/70 hover:text-white hover:underline">Bekor qilish</button>
           <div className="ml-auto flex flex-wrap gap-2">
@@ -244,7 +247,7 @@ export default function ResourceManager({ resource }: { resource: Resource }) {
       ) : resource.singleton ? (
         single && <RecordForm resource={resource} initial={single} inline onSaved={(d) => { setSingle(d); flash('Saqlandi'); }} />
       ) : (
-        <div className="overflow-x-auto rounded-3xl bg-white shadow-sm">
+        <div className="overflow-x-auto rounded-card bg-white shadow-sm">
           <table className="w-full text-left text-sm">
             <thead><tr className="border-b border-slate-100 text-xs uppercase tracking-wide text-slate-400">
               <th className="w-12 py-3.5 pl-5 pr-1">
@@ -281,7 +284,7 @@ export default function ResourceManager({ resource }: { resource: Resource }) {
 
       {editing && (
         <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-ink/40 p-4 sm:p-10" onClick={() => setEditing(null)}>
-          <div className="w-full max-w-2xl rounded-3xl bg-white p-6 shadow-2xl sm:p-8" onClick={(e) => e.stopPropagation()}>
+          <div className="w-full max-w-2xl rounded-card bg-white p-6 shadow-2xl sm:p-8" onClick={(e) => e.stopPropagation()}>
             <div className="mb-5 flex items-center justify-between">
               <h2 className="text-xl font-extrabold">{editing === 'new' ? `Yangi ${resource.single}` : resource.readOnly ? 'Murojaat' : `Tahrirlash`}</h2>
               <button onClick={() => setEditing(null)} aria-label="Yopish" className="rounded-full p-2 hover:bg-slate-100"><X className="h-5 w-5" /></button>
@@ -290,7 +293,7 @@ export default function ResourceManager({ resource }: { resource: Resource }) {
           </div>
         </div>
       )}
-      {toast && <div role="status" className="fixed bottom-6 left-1/2 z-[60] w-max max-w-[calc(100%-2rem)] -translate-x-1/2 rounded-2xl bg-ink px-5 py-2.5 text-center text-sm font-semibold text-white shadow-lg">{toast}</div>}
+      {toast && <div role="status" className="fixed bottom-6 left-1/2 z-[60] w-max max-w-[calc(100%-2rem)] -translate-x-1/2 rounded-xl bg-ink px-5 py-2.5 text-center text-sm font-semibold text-white shadow-lg">{toast}</div>}
     </div>
   );
 }
@@ -350,12 +353,12 @@ function RecordForm({ resource, initial, inline, onSaved }: { resource: Resource
 
   const ro = resource.readOnly;
   return (
-    <form onSubmit={submit} className={`space-y-4 ${inline ? 'rounded-3xl bg-white p-6 shadow-sm sm:p-8' : ''}`}>
+    <form onSubmit={submit} className={`space-y-4 ${inline ? 'rounded-card bg-white p-6 shadow-sm sm:p-8' : ''}`}>
       <div className={inline ? 'grid gap-4 sm:grid-cols-2' : 'space-y-4'}>
         {resource.fields.map((f) => <FieldInput key={f.name} f={withOptions(f)} value={values[f.name]} current={initial?.[f.name]} file={files[f.name]} disabled={ro} onChange={(v) => set(f.name, v)} onFile={async (file) => { const small = await shrinkImage(file); setFiles((p) => ({ ...p, [f.name]: small })); }} wide={inline && (f.type === 'textarea')} />)}
       </div>
       {error && <p className="rounded-xl bg-red-50 p-3 text-sm font-semibold text-red-700">{error}</p>}
-      {!ro && <button disabled={busy} className="btn-primary rounded-xl disabled:opacity-60">{busy ? 'Saqlanmoqda…' : 'Saqlash'}</button>}
+      {!ro && <button disabled={busy} className="btn-primary disabled:opacity-60">{busy ? 'Saqlanmoqda…' : 'Saqlash'}</button>}
     </form>
   );
 }
@@ -398,7 +401,7 @@ function FieldInput({ f, value, current, file, disabled, onChange, onFile, wide 
   if (f.type === 'image') {
     const preview = filePreview ?? mediaUrl(current);
     return wrap(<div className="flex items-center gap-4">
-      {preview ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={preview} alt="" className="h-16 w-16 rounded-2xl object-cover" /> : <span className="h-16 w-16 rounded-2xl bg-slate-100" />}
+      {preview ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={preview} alt="" className="h-16 w-16 rounded-xl object-cover" /> : <span className="h-16 w-16 rounded-xl bg-slate-100" />}
       <input type="file" accept="image/*" onChange={(e) => e.target.files?.[0] && onFile(e.target.files[0])} className="text-sm file:mr-3 file:rounded-full file:border-0 file:bg-brand-50 file:px-4 file:py-2 file:font-bold file:text-brand-700 hover:file:bg-brand-100" />
     </div>);
   }

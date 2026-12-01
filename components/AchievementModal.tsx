@@ -39,7 +39,7 @@ export default function AchievementModal({ data, placeClass }: { data: Achieveme
         ref={ref}
         onClose={() => setOpen(false)}
         onClick={(e) => { if (e.target === ref.current) setOpen(false); }}
-        className="m-auto w-[calc(100%-2rem)] max-w-2xl overflow-hidden rounded-3xl bg-white p-0 text-ink shadow-2xl backdrop:bg-ink/60 backdrop:backdrop-blur-sm"
+        className="m-auto w-[calc(100%-2rem)] max-w-2xl overflow-hidden rounded-card bg-white p-0 text-ink shadow-2xl backdrop:bg-ink/60 backdrop:backdrop-blur-sm"
       >
         {open && (
           <div className="max-h-[85vh] overflow-y-auto">
@@ -51,7 +51,7 @@ export default function AchievementModal({ data, placeClass }: { data: Achieveme
             </div>
             <div className="space-y-3 p-6">
               <div className="flex flex-wrap gap-2">
-                {data.level_label && <span className="rounded-full bg-brand-50 px-3 py-1 text-xs font-bold text-brand-700">{data.level_label}</span>}
+                {data.level_label && <span className="rounded-sm bg-brand-50 px-3 py-1 font-mono text-[11px] font-bold uppercase tracking-[.1em] text-brand-700">{data.level_label}</span>}
                 {data.place ? <span className={`flex items-center gap-1 rounded-full px-3 py-1 text-xs font-extrabold ${placeClass}`}><Medal className="h-3.5 w-3.5" /> {data.place}-o‘rin</span> : null}
               </div>
               <h3 className="text-2xl font-extrabold leading-snug">{data.title}</h3>

@@ -69,11 +69,12 @@ export default function AccountPage() {
   return (
     <div className="max-w-md space-y-6">
       <div>
-        <h1 className="text-2xl font-extrabold">Hisob sozlamalari</h1>
+        <p className="eyebrow">Boshqaruv paneli</p>
+        <h1 className="title-bar mt-2 text-3xl font-bold tracking-tight">Hisob sozlamalari</h1>
         <p className="mt-1 text-sm text-slate-500">{username ? <>Hozirgi login: <span className="font-bold text-ink">{username}</span></> : 'Parolni o‘zgartirish'}</p>
       </div>
 
-        <form onSubmit={changePassword} className="space-y-4 rounded-3xl bg-white p-6 shadow-sm">
+        <form onSubmit={changePassword} className="space-y-4 rounded-card bg-white p-6 shadow-sm">
           <div className="flex items-center gap-3">
             <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-50 text-brand-600"><KeyRound className="h-5 w-5" /></div>
             <h2 className="font-extrabold">Parolni o‘zgartirish</h2>
@@ -88,7 +89,7 @@ export default function AccountPage() {
             <PasswordInput value={newPass2} onChange={setNewPass2} placeholder="Yangi parol" autoComplete="new-password" />
           </label>
           <Message status={passStatus} />
-          <button disabled={passBusy} className="btn-primary w-full rounded-xl disabled:opacity-60">{passBusy ? 'Saqlanmoqda…' : 'Parolni saqlash'}</button>
+          <button disabled={passBusy} className="btn-primary w-full disabled:opacity-60">{passBusy ? 'Saqlanmoqda…' : 'Parolni saqlash'}</button>
         </form>
     </div>
   );

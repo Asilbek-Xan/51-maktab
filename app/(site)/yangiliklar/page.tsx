@@ -7,6 +7,7 @@ import { absoluteSiteUrl, pageMetadata } from '@/lib/site';
 import Link from 'next/link';
 import EmptyState from '@/components/EmptyState';
 import { Search } from 'lucide-react';
+import { redirect } from 'next/navigation';
 
 export const revalidate = 60;
 
@@ -19,6 +20,8 @@ export default async function NewsPage(props: { searchParams: Promise<{ page?: s
   const qs = q ? `&search=${encodeURIComponent(q)}` : '';
   const pageHref = (p: number) => `/yangiliklar?page=${p}${q ? `&q=${encodeURIComponent(q)}` : ''}`;
   const res = await safeGet<Paginated<NewsItem>>(`/news/?page=${currentPage}&page_size=12${qs}`);
+  // Django mavjud bo'lmagan sahifa raqamiga 404 qaytaradi — "yuklab bo'lmadi" o'rniga 1-sahifaga qaytaramiz
+  if (!res && currentPage > 1) redirect(q ? `/yangiliklar?q=${encodeURIComponent(q)}` : '/yangiliklar');
   const news = [...(res?.results ?? [])].sort((a, b) => Number(b.is_pinned) - Number(a.is_pinned));
   return (
     <div>

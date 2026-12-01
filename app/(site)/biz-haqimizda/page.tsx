@@ -35,7 +35,7 @@ export default async function AboutPage() {
             )}
             {(school.history || school.description) && (
               <section className="grid gap-10 lg:grid-cols-[1fr_1.2fr]">
-                <h2 className="text-3xl font-extrabold tracking-tight sm:text-4xl">{school.history ? 'Maktab tarixi' : school.name}</h2>
+                <h2 className="title-bar text-3xl font-bold tracking-tight sm:text-4xl">{school.history ? 'Maktab tarixi' : school.name}</h2>
                 <div className="space-y-4 whitespace-pre-line leading-relaxed text-slate-600">
                   {school.description && <p>{school.description}</p>}
                   {school.history && <p>{school.history}</p>}
@@ -46,7 +46,7 @@ export default async function AboutPage() {
               <section className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
                 {facts.map(({ label, value, Icon }) => (
                   <div key={label} className="card flex items-start gap-4 p-5">
-                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-brand-50 text-brand-600"><Icon className="h-5 w-5" /></div>
+                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-600"><Icon className="h-5 w-5" /></div>
                     <div><p className="text-xs font-bold text-slate-400">{label}</p><p className="mt-1 font-bold leading-snug">{value}</p></div>
                   </div>
                 ))}

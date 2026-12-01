@@ -3,8 +3,8 @@ const items = ['Bilim', 'Tarbiya', 'Fan olimpiadalari', 'To‘garaklar', 'Sport'
 export default function Marquee() {
   const row = items.map((t) => (
     <span key={t} className="flex items-center gap-8 whitespace-nowrap">
-      <span className="text-[15px] font-bold text-ink/70">{t}</span>
-      <span className="h-1.5 w-1.5 rounded-full bg-yellow-400" />
+      <span className="font-mono text-[13px] font-bold uppercase tracking-[.16em] text-ink/70">{t}</span>
+      <span className="h-2 w-2 rotate-45 bg-lime" />
     </span>
   ));
   return (

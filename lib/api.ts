@@ -102,5 +102,8 @@ export interface Paginated<T> { count: number; next: string | null; previous: st
 
 export function dateLabel(value: string | null | undefined) {
   if (!value) return '';
-  return new Intl.DateTimeFormat('uz-UZ', { dateStyle: 'medium' }).format(new Date(value));
+  const date = new Date(value);
+  // Noto'g'ri sana kelsa Intl RangeError tashlaydi va butun sahifa yiqiladi
+  if (Number.isNaN(date.getTime())) return '';
+  return new Intl.DateTimeFormat('uz-UZ', { dateStyle: 'medium' }).format(date);
 }

@@ -16,12 +16,20 @@ export async function POST(req: Request) {
       cache: 'no-store',
       signal: AbortSignal.timeout(20_000),
     });
-    const data = await r.json().catch(() => ({}));
-    if (!r.ok || !data.token) return NextResponse.json({ error: 'Login yoki parol noto‘g‘ri' }, { status: 401 });
+    if (r.status === 401 || r.status === 403) {
+      return NextResponse.json({ error: 'Login yoki parol noto‘g‘ri' }, { status: 401 });
+    }
+    const data = await r.json().catch(() => null);
+    if (!r.ok || typeof data?.token !== 'string' || !data.token) {
+      console.error('[panel/auth] Unexpected Django login response:', r.status);
+      return NextResponse.json({ error: 'Kirish xizmati vaqtincha ishlamayapti. Birozdan so‘ng qayta urinib ko‘ring.' }, { status: 502 });
+    }
     await setPanelToken(data.token);
     return NextResponse.json({ ok: true });
-  } catch {
-    return NextResponse.json({ error: 'Serverga ulanib bo‘lmadi' }, { status: 502 });
+  } catch (error) {
+    const timeout = error instanceof Error && error.name === 'TimeoutError';
+    console.error('[panel/auth] Login request failed:', error);
+    return NextResponse.json({ error: timeout ? 'Kirish serveri vaqtida javob bermadi. Qayta urinib ko‘ring.' : 'Kirish serveriga ulanib bo‘lmadi. Birozdan so‘ng qayta urinib ko‘ring.' }, { status: timeout ? 504 : 502 });
   }
 }
 

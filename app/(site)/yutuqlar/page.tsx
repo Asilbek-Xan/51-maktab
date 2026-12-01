@@ -27,7 +27,7 @@ const LEVEL_RANK: Record<string, number> = { xalqaro: 0, respublika: 1, viloyat:
 
 /** 1–3-o'rinlar uchun medal rangi */
 function placeStyle(place: number | null) {
-  if (place === 1) return 'bg-yellow-400 text-yellow-950';
+  if (place === 1) return 'bg-lime text-brand-900';
   if (place === 2) return 'bg-slate-200 text-slate-800';
   if (place === 3) return 'bg-amber-600 text-white';
   return 'bg-white/90 text-ink';
@@ -106,7 +106,7 @@ export default async function AchievementsPage(props: { searchParams: Promise<{ 
             <div className="grid gap-5 sm:grid-cols-3">
               {stats.map(({ label, value, Icon }) => (
                 <div key={label} className="card flex items-center gap-4 p-5">
-                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-yellow-100 text-yellow-600"><Icon className="h-6 w-6" /></div>
+                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-600"><Icon className="h-6 w-6" /></div>
                   <div><p className="text-3xl font-extrabold text-brand-700">{value}</p><p className="text-sm font-semibold text-slate-500">{label}</p></div>
                 </div>
               ))}
@@ -147,8 +147,8 @@ export default async function AchievementsPage(props: { searchParams: Promise<{ 
                       <div className="relative aspect-[4/3] overflow-hidden bg-brand-50">
                         {img
                           ? <Image src={img} alt={`${a.student_name} — ${a.title}`} fill sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw" className="object-cover" />
-                          : <div className="flex h-full items-center justify-center text-yellow-500"><Trophy className="h-16 w-16" /></div>}
-                        <span className="absolute left-3 top-3 rounded-full bg-white/90 px-3 py-1 text-xs font-bold text-brand-700 backdrop-blur">{a.level_label}</span>
+                          : <div className="flex h-full items-center justify-center text-brand-300"><Trophy className="h-16 w-16" /></div>}
+                        <span className="absolute left-3 top-3 badge-lime">{a.level_label}</span>
                         {a.place ? <span className={`absolute right-3 top-3 flex items-center gap-1 rounded-full px-3 py-1 text-xs font-extrabold shadow ${placeStyle(a.place)}`}><Medal className="h-3.5 w-3.5" /> {a.place}-o‘rin</span> : null}
                       </div>
                       <div className="flex flex-1 flex-col gap-2 p-5">

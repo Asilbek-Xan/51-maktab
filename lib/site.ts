@@ -56,3 +56,36 @@ export function pageMetadata(path: string, title: string, description: string, s
     twitter: { card: 'summary_large_image', title: shareTitle, description: shareDescription, images: [image] },
   };
 }
+
+/**
+ * Qo'ng'iroqlar jadvali (bosh sahifadagi "Hozir qaysi dars" vidjeti uchun).
+ * Maktabning haqiqiy jadvaliga moslab o'zgartiring. Vaqt — Toshkent vaqti.
+ */
+export const BELL_SCHEDULE: { start: string; end: string }[] = [
+  { start: '08:00', end: '08:45' },
+  { start: '08:50', end: '09:35' },
+  { start: '09:45', end: '10:30' },
+  { start: '10:35', end: '11:20' },
+  { start: '11:25', end: '12:10' },
+  { start: '12:15', end: '13:00' },
+];
+/** Dars bo'ladigan kunlar: 1 = dushanba … 6 = shanba (0 = yakshanba) */
+export const SCHOOL_DAYS = [1, 2, 3, 4, 5, 6];
+
+/** Bosh sahifadagi "Kun maqoli" — har kuni navbatdagisi chiqadi */
+export const PROVERBS = [
+  'Ilm — aql chirog‘i.',
+  'Bilim — bitmas xazina.',
+  'Ilmli ming yashar, ilmsiz bir yashar.',
+  'Oltin olma, duo ol.',
+  'O‘qigan o‘zar, o‘qimagan to‘zar.',
+  'Kitob — bilim bulog‘i.',
+  'Ustoz otangdek ulug‘.',
+  'Mehnat — mehnatning tagi rohat.',
+  'Yaxshi so‘z — jon ozig‘i.',
+  'Bir bilganni ming bilgandan so‘ra.',
+  'Odobni odobsizdan o‘rgan.',
+  'Til — dil kaliti.',
+  'Ilm olish — igna bilan quduq qazish.',
+  'Vaqting ketdi — baxting ketdi.',
+];

@@ -4,22 +4,36 @@
 
 @layer base {
   body { @apply bg-paper text-ink antialiased; }
+  h1, h2, h3 { letter-spacing: -.015em; }
 }
 
 @layer components {
-  .card { @apply rounded-3xl bg-white shadow-[0_1px_2px_rgba(16,24,42,.04),0_8px_24px_-12px_rgba(16,24,42,.10)]; }
-  .btn { @apply inline-flex items-center justify-center gap-2 rounded-full px-6 py-3 text-[15px] font-bold transition; }
+  .card { @apply rounded-card border border-line bg-white shadow-[0_1px_2px_rgba(2,11,58,.04),0_18px_40px_-24px_rgba(2,11,58,.22)]; }
+  /* Tugmalar: mono, KATTA harf, keng oraliq */
+  .btn { @apply inline-flex items-center justify-center gap-2.5 rounded-lg px-6 py-3.5 font-mono text-[13px] font-bold uppercase tracking-[.08em] transition duration-200 hover:-translate-y-0.5; }
   .btn-primary { @apply btn bg-brand-600 text-white hover:bg-brand-700; }
-  .btn-yellow { @apply btn bg-yellow-300 text-ink hover:bg-yellow-200; }
-  .btn-outline { @apply btn border border-ink/20 bg-white text-ink hover:border-ink/40; }
-  .field { @apply w-full rounded-xl border border-transparent bg-slate-100 px-4 py-3 text-[15px] outline-none transition placeholder:text-slate-400 focus:border-brand-500 focus:bg-white; }
+  .btn-lime { @apply btn bg-lime text-brand-900 hover:bg-lime-300; }
+  .btn-yellow { @apply btn-lime; }
+  .btn-ghost { @apply btn border-[1.5px] border-white/75 bg-transparent text-white hover:bg-white/10; }
+  .btn-outline { @apply btn border-[1.5px] border-brand-600 bg-transparent text-brand-600 hover:bg-brand-50; }
+  .field { @apply w-full rounded-lg border-[1.5px] border-line bg-white px-4 py-3 text-[15px] outline-none transition placeholder:text-[#9aa3c0] focus:border-brand-600 focus:bg-white focus:shadow-[0_0_0_4px_rgba(0,70,224,.12)]; }
+  /* Kichik yorliq: "MAKTAB HAQIDA" */
+  .eyebrow { @apply inline-flex items-center gap-2 font-mono text-[12px] font-bold uppercase tracking-[.24em] text-brand-600; }
+  /* Sarlavha ostidagi yashil chiziq */
+  .title-bar::after { content: ""; display: block; width: 84px; height: 8px; margin-top: 16px; background: #c6ff3d; }
+  .title-bar-center::after { margin-left: auto; margin-right: auto; }
+  .badge-lime { @apply inline-flex items-center rounded-sm bg-lime px-3 py-1.5 font-mono text-[11px] font-bold uppercase tracking-[.1em] text-brand-900; }
 }
 
-/* Hero / page-banner decorative arcs (pure CSS, no images → fast) */
-.banner-blue { background: linear-gradient(135deg, #2563eb 0%, #1d6ff2 55%, #0ea5e9 130%); }
-.banner-arc::before, .banner-arc::after { content: ""; position: absolute; border-radius: 9999px; pointer-events: none; }
-.banner-arc::before { right: -8%; top: -30%; width: 46%; aspect-ratio: 1; border: 56px solid rgba(14,165,233,.55); }
-.banner-arc::after { right: 14%; bottom: -55%; width: 30%; aspect-ratio: 1; border: 2px solid rgba(255,255,255,.25); }
+/* Ko'k blok (hero, sahifa banneri): to'q ko'k + o'ngga qarab nuqtali to'r */
+.banner-blue { background: #0046e0; position: relative; }
+.banner-blue::before { content: ""; position: absolute; inset: 0; pointer-events: none;
+  background-image: radial-gradient(rgba(255,255,255,.18) 1.2px, transparent 1.3px); background-size: 26px 26px;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 70%); mask-image: linear-gradient(90deg, transparent 0%, #000 70%); }
+.banner-blue > :not(.absolute) { position: relative; }
+.banner-navy { background: radial-gradient(900px 400px at 85% 0%, #0a1a5c 0%, transparent 60%), #020b3a; }
+/* Eski bezak (endi ishlatilmaydi, qolgan joylar buzilmasin) */
+.banner-arc::after { content: none; }
 
 @keyframes fade-up { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
 @keyframes marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
@@ -32,3 +46,86 @@
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }
+
+/* ---------- Scroll paytida paydo bo'lish (components/Reveal.tsx) ---------- */
+.reveal { opacity: 0; transform: translateY(24px); transition: opacity .7s ease, transform .7s cubic-bezier(.2,.7,.2,1); }
+.reveal.is-visible { opacity: 1; transform: none; }
+.no-js .reveal { opacity: 1; transform: none; }
+
+/* Matnda yonib-o'chuvchi gradient */
+.text-shine { background: linear-gradient(90deg, #c6ff3d, #eaffb0, #c6ff3d); -webkit-background-clip: text; background-clip: text; color: transparent; background-size: 200% auto; animation: shimmer 6s linear infinite; }
+@keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+
+/* Nuqtali fon (dekor) */
+.dot-grid { background-image: radial-gradient(rgba(0,70,224,.18) 1px, transparent 1px); background-size: 22px 22px; }
+
+/* =====================================================================
+   DARK MODE — <html class="dark">. Komponentlardagi oddiy utility
+   klasslar shu yerda qorong'i ranglarga moslashtiriladi.
+   ===================================================================== */
+html.dark { color-scheme: dark; }
+html.dark body, html.dark .bg-paper { background-color: #010826; }
+html.dark body, html.dark .text-ink { color: #e6ebf5; }
+html.dark .bg-slate-50 { background-color: #010826; }
+
+/* Yuzalar */
+html.dark .card,
+html.dark .bg-white,
+html.dark .bg-white\/95,
+html.dark .focus\:bg-white:focus { background-color: #08133f; }
+html.dark .bg-white\/95 { background-color: rgba(2,11,58,.94); }
+html.dark .bg-slate-100, html.dark .field { background-color: #0d1a4d; }
+html.dark .field, html.dark .card, html.dark .border-line { border-color: #1a2a66; }
+html.dark .field:focus { background-color: #08133f; border-color: #5f8bf5; }
+html.dark .bg-slate-200 { background-color: #17277a; }
+html.dark .hover\:bg-slate-100:hover, html.dark .hover\:bg-slate-50\/60:hover { background-color: #0d1a4d; }
+html.dark .card { box-shadow: 0 0 0 1px rgba(255,255,255,.05), 0 10px 30px -12px rgba(0,0,0,.6); }
+
+/* Matn */
+html.dark .text-slate-800, html.dark .text-slate-700 { color: #d5dcea; }
+html.dark .text-slate-600 { color: #b4bfd3; }
+html.dark .text-slate-500 { color: #94a1b8; }
+html.dark .text-slate-400 { color: #7c899f; }
+html.dark .text-slate-300 { color: #4b5770; }
+html.dark .text-ink\/70 { color: rgba(230,235,245,.7); }
+html.dark .placeholder\:text-slate-400::placeholder { color: #6b7891; }
+
+/* Brend rang — qorong'ida yorqinroq */
+html.dark .text-brand-700, html.dark .text-brand-600, html.dark .eyebrow { color: #93b0fb; }
+html.dark .text-muted { color: #94a1c4; }
+html.dark .btn-outline { border-color: #5f8bf5; color: #c0d2ff; }
+html.dark .text-brand-900 { color: #020b3a; }
+html.dark .hover\:text-brand-600:hover, html.dark .hover\:text-brand-700:hover { color: #b3cdff; }
+html.dark .bg-brand-50, html.dark .bg-brand-50\/60, html.dark .hover\:bg-brand-50:hover { background-color: rgba(59,130,246,.14); }
+html.dark .bg-brand-100 { background-color: rgba(59,130,246,.22); }
+html.dark .bg-gold-50 { background-color: rgba(200,154,64,.16); }
+html.dark .text-gold-700 { color: #e8d093; }
+
+/* Holat ranglari */
+html.dark .bg-red-50, html.dark .hover\:bg-red-50:hover { background-color: rgba(239,68,68,.14); }
+html.dark .text-red-700, html.dark .text-red-600 { color: #fca5a5; }
+html.dark .bg-emerald-50 { background-color: rgba(16,185,129,.14); }
+html.dark .text-emerald-700, html.dark .text-emerald-600 { color: #6ee7b7; }
+html.dark .bg-amber-50, html.dark .bg-amber-100 { background-color: rgba(245,158,11,.15); }
+html.dark .text-amber-800 { color: #fcd34d; }
+html.dark .bg-sky-50 { background-color: rgba(14,165,233,.14); }
+html.dark .text-sky-800 { color: #7dd3fc; }
+html.dark .bg-yellow-100 { background-color: rgba(250,204,21,.15); }
+
+/* Chegaralar */
+html.dark .border-slate-100, html.dark .border-slate-50 { border-color: #13225e; }
+html.dark .border-slate-200 { border-color: #17277a; }
+html.dark .border-ink\/5 { border-color: rgba(255,255,255,.06); }
+html.dark .border-ink\/20, html.dark .border-ink\/25 { border-color: rgba(255,255,255,.18); }
+html.dark .hover\:border-ink:hover, html.dark .hover\:border-ink\/40:hover { border-color: rgba(255,255,255,.45); }
+html.dark .divide-slate-100 > :not([hidden]) ~ :not([hidden]) { border-color: #13225e; }
+
+/* Sariq tugma ustidagi matn har doim to'q */
+html.dark .btn-yellow, html.dark .text-yellow-950 { color: #10182a; }
+
+/* Rasm ustidagi oq "yorliq"lar oqligicha qolsin */
+html.dark .bg-white\/90 { background-color: rgba(2,11,58,.85); }
+html.dark .banner-blue { background: #0a2fa0; }
+html.dark ::selection { background: #c6ff3d; color: #020b3a; }
+/* Rejim almashganda ranglar silliq o'tadi */
+html.theme-anim *, html.theme-anim *::before, html.theme-anim *::after { transition: background-color .35s ease, border-color .35s ease, color .35s ease !important; }

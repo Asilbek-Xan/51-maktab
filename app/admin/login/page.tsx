@@ -1,40 +1,67 @@
-'use client';
+import Image from 'next/image';
+import Link from 'next/link';
+import { ArrowLeft, Newspaper, MessageSquare, Trophy, GraduationCap } from 'lucide-react';
+import LoginForm from '@/components/admin/LoginForm';
+import ThemeToggle from '@/components/ThemeToggle';
+import { safeGet, mediaUrl, HomeData } from '@/lib/api';
 
-import { useState } from 'react';
-import { useRouter } from 'next/navigation';
-import { LockKeyhole, Eye, EyeOff } from 'lucide-react';
+export const revalidate = 300;
 
-export default function LoginPage() {
-  const router = useRouter();
-  const [username, setU] = useState('');
-  const [password, setP] = useState('');
-  const [error, setError] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [showPass, setShowPass] = useState(false);
+export default async function LoginPage() {
+  // Chap tomondagi rasm — saytdagi bannerlardan (bo'lmasa gradient va bezak)
+  const home = await safeGet<HomeData>('/home/');
+  const photo = mediaUrl(home?.banners.find((b) => b.image)?.image) ?? mediaUrl(home?.school.director_photo);
+  const logo = mediaUrl(home?.school.logo);
+  const name = home?.school.short_name || home?.school.name || '51-sonli maktab';
 
-  async function submit(e: React.FormEvent) {
-    e.preventDefault(); setBusy(true); setError('');
-    const r = await fetch('/api/panel/auth', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username, password }) }).catch(() => null);
-    const d = await r?.json().catch(() => ({}));
-    if (r?.ok) { router.replace('/admin'); router.refresh(); }
-    else { setError(d?.error || 'Xatolik yuz berdi'); setBusy(false); }
-  }
+  const chips = [
+    { Icon: Newspaper, text: 'Yangiliklar', cls: 'left-[8%] top-[22%] animate-float' },
+    { Icon: MessageSquare, text: 'Murojaatlar', cls: 'right-[10%] top-[38%] animate-float-slow' },
+    { Icon: Trophy, text: 'Yutuqlar', cls: 'left-[14%] top-[52%] animate-float-slow' },
+  ];
 
   return (
-    <main className="flex min-h-screen items-center justify-center px-4">
-      <form onSubmit={submit} className="w-full max-w-sm space-y-5 rounded-3xl bg-white p-8 shadow-[0_20px_50px_-20px_rgba(37,99,235,.25)]">
-        <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-brand-50 text-brand-600"><LockKeyhole className="h-6 w-6" /></div>
-        <div><h1 className="text-2xl font-extrabold">Boshqaruv paneli</h1><p className="mt-1 text-sm text-slate-500">Maktab xodimlari uchun kirish</p></div>
-        <input required autoFocus value={username} onChange={(e) => setU(e.target.value)} placeholder="Login" className="field" autoComplete="username" />
-        <div className="relative">
-          <input required type={showPass ? 'text' : 'password'} value={password} onChange={(e) => setP(e.target.value)} placeholder="Parol" className="field pr-12" autoComplete="current-password" />
-          <button type="button" onClick={() => setShowPass((v) => !v)} aria-label={showPass ? 'Parolni yashirish' : 'Parolni ko‘rsatish'} title={showPass ? 'Parolni yashirish' : 'Parolni ko‘rsatish'} className="absolute right-3 top-1/2 -translate-y-1/2 rounded-lg p-1 text-slate-400 transition hover:text-slate-600">
-            {showPass ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
-          </button>
+    <main className="grid min-h-screen lg:grid-cols-[1.15fr_1fr]">
+      {/* Chap: rasm */}
+      <section className="relative hidden overflow-hidden bg-brand-600 lg:block">
+        {photo && <Image src={photo} alt="" fill priority sizes="55vw" className="object-cover" />}
+        <div className="absolute inset-0 bg-gradient-to-br from-brand-600/95 via-brand-700/85 to-brand-900/95" />
+        <div className="absolute inset-0 bg-[radial-gradient(rgba(255,255,255,.18)_1.2px,transparent_1.3px)] [background-size:26px_26px] [mask-image:linear-gradient(90deg,transparent,black_70%)]" />
+        <span aria-hidden="true" className="pointer-events-none absolute -bottom-16 -left-4 select-none font-mono text-[16rem] font-bold leading-none text-white/[.06]">51</span>
+
+        {chips.map(({ Icon, text, cls }) => (
+          <div key={text} className={`absolute ${cls} flex items-center gap-2 rounded-lg border-l-4 border-lime bg-white px-4 py-2.5 text-sm font-semibold text-brand-900 shadow-[0_24px_50px_-20px_rgba(2,11,58,.55)]`}>
+            <Icon className="h-4 w-4 text-brand-600" /> {text}
+          </div>
+        ))}
+
+        <div className="relative z-10 flex h-full flex-col justify-between p-12 text-white">
+          <div className="flex items-center gap-3">
+            {logo
+              // eslint-disable-next-line @next/next/no-img-element
+              ? <img src={logo} alt="" className="h-12 w-12 rounded-xl bg-[#fff] object-contain p-1" />
+              : <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-white/15"><GraduationCap className="h-6 w-6" /></span>}
+            <span className="text-lg font-bold">{name}</span>
+          </div>
+          <div className="max-w-md space-y-4">
+            <p className="font-mono text-[12px] font-bold uppercase tracking-[.3em] text-lime">Boshqaruv paneli</p>
+            <h2 className="text-4xl font-bold leading-tight tracking-tight xl:text-5xl">Maktab hayotini <span className="text-lime">bir joydan</span> boshqaring</h2>
+            <p className="text-lg leading-relaxed text-white/80">Yangiliklar, yutuqlar, xodimlar va murojaatlar — hammasi qulay va tezkor panelda.</p>
+          </div>
         </div>
-        {error && <p className="rounded-xl bg-red-50 p-3 text-sm font-semibold text-red-700">{error}</p>}
-        <button disabled={busy} className="btn-primary w-full rounded-xl disabled:opacity-60">{busy ? 'Tekshirilmoqda…' : 'Kirish'}</button>
-      </form>
+      </section>
+
+      {/* O'ng: login */}
+      <section className="relative flex flex-col px-6 py-6 sm:px-10">
+        <div className="flex items-center justify-between">
+          <Link href="/" className="inline-flex items-center gap-2 text-sm font-bold text-slate-500 transition hover:text-brand-600"><ArrowLeft className="h-4 w-4" /> Saytga qaytish</Link>
+          <ThemeToggle />
+        </div>
+        <div className="flex flex-1 items-center justify-center py-10">
+          <LoginForm />
+        </div>
+        <p className="text-center text-xs text-slate-400">© {new Date().getFullYear()} {name}</p>
+      </section>
     </main>
   );
 }

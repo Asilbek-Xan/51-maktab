@@ -67,8 +67,9 @@ export default async function NewsDetail({ params }: Props) {
 
   return (
     <>
-    <article className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
-      <Link href="/yangiliklar" className="mb-6 inline-flex items-center gap-2 text-sm font-bold text-brand-700"><ArrowLeft className="h-4 w-4" /> Barcha yangiliklar</Link>
+    <div className="banner-blue h-56" aria-hidden="true" />
+    <article className="relative mx-auto -mt-48 max-w-3xl px-4 pb-10 pt-8 sm:px-6">
+      <Link href="/yangiliklar" className="mb-6 inline-flex items-center gap-2 font-mono text-[12px] font-bold uppercase tracking-[.14em] text-white transition hover:text-lime"><ArrowLeft className="h-4 w-4" /> Barcha yangiliklar</Link>
       {absoluteSiteUrl(`/yangiliklar/${item.slug}`) && <JsonLd data={[
         { "@context": "https://schema.org", "@type": "NewsArticle", headline: item.title, description: (item.summary || item.content || item.title).replace(/\s+/g, ' ').trim().slice(0, 300), ...(item.published_at ? { datePublished: item.published_at, dateModified: item.published_at } : {}), inLanguage: 'uz', ...(img ? { image: img } : SITE_URL ? { image: absoluteSiteUrl('/og-image.png') } : {}), mainEntityOfPage: absoluteSiteUrl(`/yangiliklar/${item.slug}`), author: { "@type": "Organization", name: '51-sonli maktab' }, publisher: { "@type": "Organization", name: '51-sonli maktab', url: absoluteSiteUrl('/') } },
         { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [ { "@type": "ListItem", position: 1, name: 'Bosh sahifa', item: absoluteSiteUrl('/') }, { "@type": "ListItem", position: 2, name: 'Yangiliklar', item: absoluteSiteUrl('/yangiliklar') }, { "@type": "ListItem", position: 3, name: item.title, item: absoluteSiteUrl(`/yangiliklar/${item.slug}`) } ] },
@@ -76,8 +77,8 @@ export default async function NewsDetail({ params }: Props) {
       <div className="card overflow-hidden">
         {img && <Image src={img} alt={item.title} width={1200} height={675} sizes="(max-width: 768px) 100vw, 768px" className="max-h-[26rem] w-full object-cover" />}
         <div className="space-y-4 p-6 sm:p-10">
-          <p className="text-sm font-bold text-brand-700">{item.kind_label}{item.published_at ? ` · ${dateLabel(item.published_at)}` : ''}</p>
-          <h1 className="text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl">{item.title}</h1>
+          <p className="eyebrow">{item.kind_label}{item.published_at ? ` · ${dateLabel(item.published_at)}` : ''}</p>
+          <h1 className="title-bar text-3xl font-bold leading-tight tracking-tight sm:text-4xl">{item.title}</h1>
           {item.summary && <p className="text-lg leading-relaxed text-slate-600">{item.summary}</p>}
           {item.content && <div className="whitespace-pre-line leading-relaxed text-slate-700">{item.content}</div>}
           {!item.summary && !item.content && <EmptyState compact title="Matn yo‘q" text="Bu yangilik uchun batafsil matn kiritilmagan." />}
@@ -86,7 +87,7 @@ export default async function NewsDetail({ params }: Props) {
     </article>
     {related.length > 0 && (
       <section className="mx-auto max-w-7xl px-4 pb-6 sm:px-6">
-        <h2 className="mb-6 text-2xl font-extrabold tracking-tight">Boshqa yangiliklar</h2>
+        <h2 className="title-bar mb-8 text-2xl font-bold tracking-tight sm:text-3xl">Boshqa yangiliklar</h2>
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{related.map((n) => <NewsCard key={n.id} item={n} />)}</div>
       </section>
     )}

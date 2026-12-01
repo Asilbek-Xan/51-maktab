@@ -17,7 +17,7 @@ export default function EmptyState({ kind = 'empty', title, text, icon, compact,
   const Icon = icon ?? d.Icon;
   return (
     <div role="status" className={`card flex flex-col items-center text-center ${compact ? 'gap-2 p-6' : 'gap-3 p-10'}`}>
-      <div className={`flex items-center justify-center rounded-2xl ${kind === 'error' ? 'bg-red-50 text-red-500' : 'bg-brand-50 text-brand-500'} ${compact ? 'h-11 w-11' : 'h-14 w-14'}`}>
+      <div className={`flex items-center justify-center rounded-xl ${kind === 'error' ? 'bg-red-50 text-red-500' : 'bg-brand-50 text-brand-500'} ${compact ? 'h-11 w-11' : 'h-14 w-14'}`}>
         <Icon className={compact ? 'h-5 w-5' : 'h-7 w-7'} />
       </div>
       <p className={`font-extrabold text-ink ${compact ? '' : 'text-lg'}`}>{title ?? d.title}</p>

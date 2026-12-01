@@ -75,12 +75,12 @@ export default async function LeadershipPage() {
         {school?.director_name && (
           <section className="card flex flex-col gap-6 p-6 sm:flex-row sm:p-8">
             {dirPhoto
-              ? <Image src={dirPhoto} alt={`Maktab direktori ${school.director_name}`} loading="lazy" width={160} height={160} sizes="160px" className="h-40 w-40 shrink-0 rounded-3xl object-cover" />
-              : <div className="flex h-40 w-40 shrink-0 items-center justify-center rounded-3xl bg-brand-50 text-brand-500"><UserRound className="h-16 w-16" /></div>}
+              ? <Image src={dirPhoto} alt={`Maktab direktori ${school.director_name}`} loading="lazy" width={160} height={160} sizes="160px" className="h-40 w-40 shrink-0 rounded-card object-cover" />
+              : <div className="flex h-40 w-40 shrink-0 items-center justify-center rounded-card bg-brand-50 text-brand-500"><UserRound className="h-16 w-16" /></div>}
             <div>
               <p className="text-sm font-bold text-brand-700">Maktab direktori</p>
               <h2 className="mt-1 text-2xl font-extrabold">{school.director_name}</h2>
-              {school.director_message && <p className="mt-4 flex gap-3 leading-relaxed text-slate-600"><Quote className="mt-1 h-5 w-5 shrink-0 text-yellow-500" /><span>{school.director_message}</span></p>}
+              {school.director_message && <p className="mt-4 flex gap-3 leading-relaxed text-slate-600"><Quote className="mt-1 h-5 w-5 shrink-0 text-brand-600" /><span>{school.director_message}</span></p>}
             </div>
           </section>
         )}
@@ -93,13 +93,13 @@ export default async function LeadershipPage() {
           <>
             {leaders.length > 0 && (
               <section>
-                <h2 className="mb-6 text-2xl font-extrabold tracking-tight">Rahbariyat</h2>
+                <h2 className="title-bar mb-8 text-2xl font-bold tracking-tight sm:text-3xl">Rahbariyat</h2>
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{leaders.map((t) => <PersonCard key={t.id} t={t} lead />)}</div>
               </section>
             )}
             {Array.from(groups.entries()).map(([label, list]) => (
               <section key={label}>
-                <h2 className="mb-6 text-2xl font-extrabold tracking-tight">{label} <span className="text-base font-bold text-slate-400">· {list.length}</span></h2>
+                <h2 className="title-bar mb-8 text-2xl font-bold tracking-tight sm:text-3xl">{label} <span className="text-base font-bold text-slate-400">· {list.length}</span></h2>
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{list.map((t) => <PersonCard key={t.id} t={t} />)}</div>
               </section>
             ))}

@@ -1,5 +1,6 @@
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
+import ScrollExtras from "@/components/ScrollExtras";
 import JsonLd from "@/components/JsonLd";
 import { safeGet, mediaUrl, SchoolProfile } from "@/lib/api";
 import { absoluteSiteUrl, schoolGeo, SITE_NAME, OG_IMAGE } from "@/lib/site";
@@ -37,6 +38,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
       <Navbar />
       <main className="flex-grow">{children}</main>
       <Footer />
+      <ScrollExtras />
     </div>
   );
 }

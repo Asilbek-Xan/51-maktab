@@ -1,9 +1,18 @@
 import type { Metadata } from "next";
 import "./globals.css";
-import { Manrope } from "next/font/google";
+import { Poppins, JetBrains_Mono } from "next/font/google";
 import { SITE_URL, SITE_NAME, OG_IMAGE } from "@/lib/site";
+import type { Viewport } from "next";
 
-const manrope = Manrope({ subsets: ["latin", "latin-ext", "cyrillic"], variable: "--font-manrope", display: "swap" });
+export const viewport: Viewport = {
+  themeColor: "#0046e0",
+};
+
+/** Standart — kunduzgi (light) rejim; foydalanuvchi tungi rejimni tanlagan bo'lsa, sahifa chizilishidan oldin qo'llanadi — oq "miltillash" bo'lmaydi */
+const themeScript = `try{var t=localStorage.getItem('theme');var d=t==='dark';var e=document.documentElement;e.classList.toggle('dark',d);e.style.colorScheme=d?'dark':'light'}catch(_){}`;
+
+const poppins = Poppins({ subsets: ["latin", "latin-ext"], weight: ["400", "500", "600", "700"], variable: "--font-poppins", display: "swap" });
+const mono = JetBrains_Mono({ subsets: ["latin", "latin-ext", "cyrillic"], weight: ["400", "500", "700"], variable: "--font-mono", display: "swap" });
 
 const siteTitle = "51-sonli maktab | Muzrabot tumani, Surxondaryo viloyati";
 const siteDescription = "Surxondaryo viloyati Muzrabot tumani 51-sonli umumiy o'rta ta'lim maktabining rasmiy axborot portali.";
@@ -27,7 +36,8 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="uz" className={`scroll-smooth ${manrope.variable}`}>
+    <html lang="uz" className={`scroll-smooth ${poppins.variable} ${mono.variable}`} suppressHydrationWarning>
+      <head><script dangerouslySetInnerHTML={{ __html: themeScript }} /></head>
       <body className="min-h-screen bg-paper font-sans text-ink selection:bg-brand-600 selection:text-white">{children}</body>
     </html>
   );

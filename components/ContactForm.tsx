@@ -6,7 +6,7 @@ import { formatUzPhone, uzPhoneDigits, UZ_PHONE_DIGITS } from '@/lib/phone';
 
 const empty = { name: '', phone: '', email: '', message: '' };
 
-export default function ContactForm({ id }: { id?: string }) {
+export default function ContactForm({ id, className = 'mx-auto max-w-2xl' }: { id?: string; className?: string }) {
   // phone — faqat +998 dan keyingi 9 ta raqam (masalan "901234567")
   const [form, setForm] = useState(empty);
   // Spamdan himoya: botlar to'ldiradigan yashirin maydon va forma ochilgan vaqt
@@ -31,13 +31,13 @@ export default function ContactForm({ id }: { id?: string }) {
       const data = await res.json().catch(() => null);
       if (res.ok) { setStatus('success'); setForm(empty); startedAt.current = Date.now(); }
       else { setError(data?.error ? (typeof data.error === 'string' ? data.error : JSON.stringify(data.error)) : `Xatolik (HTTP ${res.status})`); setStatus('error'); }
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Server bilan aloqa uzildi'); setStatus('error');
+    } catch {
+      setError('Server bilan aloqa uzildi. Internetni tekshirib, qayta urinib ko‘ring.'); setStatus('error');
     }
   }
 
   return (
-    <form id={id} onSubmit={submit} className="card relative mx-auto w-full max-w-2xl space-y-4 p-6 sm:p-8">
+    <form id={id} onSubmit={submit} className={`card relative w-full space-y-4 p-6 sm:p-8 ${className}`}>
       {/* Odamlarga ko'rinmaydi; bot to'ldirsa murojaat jim tashlab yuboriladi */}
       <div aria-hidden="true" className="absolute -left-[9999px] h-0 w-0 overflow-hidden">
         <label>Veb-sayt<input tabIndex={-1} autoComplete="off" name="website" value={website} onChange={(e) => setWebsite(e.target.value)} /></label>
@@ -71,7 +71,7 @@ export default function ContactForm({ id }: { id?: string }) {
       <label className="block text-sm font-bold">Murojaat matni
         <textarea required rows={5} maxLength={3000} value={form.message} onChange={set('message')} placeholder="Murojaatingizni yozing" className="field mt-1.5 resize-y font-normal" />
       </label>
-      <button disabled={status === 'loading'} className="btn-primary w-full rounded-xl disabled:opacity-60">
+      <button disabled={status === 'loading'} className="btn-primary w-full disabled:opacity-60">
         <Send className="h-4 w-4" /> {status === 'loading' ? 'Yuborilmoqda…' : 'Murojaatni yuborish'}
       </button>
       {status === 'success' && <p className="flex items-center gap-2 rounded-xl bg-emerald-50 p-3 text-sm font-semibold text-emerald-700"><CheckCircle2 className="h-4 w-4" /> Murojaatingiz qabul qilindi. Rahmat!</p>}
