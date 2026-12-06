@@ -20,6 +20,13 @@ export function mediaUrl(src: string | null | undefined): string | null {
 /** API xato bersa qaytariladigan oxirgi muvaffaqiyatli javoblar (zaxira) */
 const successfulResponses = new Map<string, unknown>();
 const pendingResponses = new Map<string, Promise<unknown>>();
+const MAX_FALLBACK_ENTRIES = 200;
+
+export class ApiError extends Error {
+  constructor(path: string, readonly status: number) {
+    super(`API GET ${path} returned HTTP ${status}`);
+  }
+}
 
 export async function apiGet<T>(path: string, revalidate: number = REVALIDATE): Promise<T> {
   const controller = new AbortController();
@@ -29,7 +36,7 @@ export async function apiGet<T>(path: string, revalidate: number = REVALIDATE): 
       next: { revalidate, tags: ['api'] },
       signal: controller.signal,
     });
-    if (!response.ok) throw new Error(`API GET ${path} returned HTTP ${response.status}`);
+    if (!response.ok) throw new ApiError(path, response.status);
     return (await response.json()) as T;
   } finally {
     clearTimeout(timer);
@@ -39,28 +46,36 @@ export async function apiGet<T>(path: string, revalidate: number = REVALIDATE): 
 /** Admin panelda o'zgarish bo'lganda chaqiriladi — eski ma'lumot ko'rsatilmasin. */
 export function clearApiMemoryCache() {
   successfulResponses.clear();
+  pendingResponses.clear();
 }
 
 /**
  * Asosiy kesh — Next data cache (revalidate + 'api' tegi, panel o'zgarishida tozalanadi).
  * Xotiradagi nusxa faqat zaxira: API xato bersa, oxirgi muvaffaqiyatli javob qaytariladi.
  */
-export async function safeGet<T>(path: string, revalidate: number = REVALIDATE): Promise<T | null> {
-  const cached = successfulResponses.get(path);
+export async function safeGet<T>(path: string, { missingPage }: { missingPage?: () => never } = {}): Promise<T | null> {
+  let request = pendingResponses.get(path) as Promise<T> | undefined;
+  if (!request) {
+    request = apiGet<T>(path);
+    pendingResponses.set(path, request);
+  }
   try {
-    let request = pendingResponses.get(path) as Promise<T> | undefined;
-    if (!request) {
-      request = apiGet<T>(path, revalidate);
-      pendingResponses.set(path, request);
-    }
     const value = await request;
-    successfulResponses.set(path, value);
+    if (pendingResponses.get(path) === request) {
+      successfulResponses.delete(path);
+      successfulResponses.set(path, value);
+      if (successfulResponses.size > MAX_FALLBACK_ENTRIES) {
+        const oldest = successfulResponses.keys().next();
+        if (!oldest.done) successfulResponses.delete(oldest.value);
+      }
+    }
     return value;
   } catch (error) {
+    if (missingPage && error instanceof ApiError && error.status === 404) missingPage();
     console.error('API error:', error instanceof Error ? error.message : error);
-    return cached !== undefined ? cached as T : null;
+    return (successfulResponses.get(path) as T | undefined) ?? null;
   } finally {
-    pendingResponses.delete(path);
+    if (pendingResponses.get(path) === request) pendingResponses.delete(path);
   }
 }
 
@@ -89,18 +104,15 @@ export interface AchievementItem {
   place: number | null; date: string; description: string; image: string | null;
   teacher: { id: number; full_name: string } | null;
 }
-export interface EventItem {
-  id: number; title: string; slug: string; event_date: string; excerpt: string;
-  cover: { image: string; thumbnail: string | null } | null; photos_count: number;
-  category: { name: string; slug: string };
-}
 export interface HomeData {
-  school: SchoolProfile; banners: BannerItem[]; latest_events: EventItem[];
+  school: SchoolProfile; banners: BannerItem[];
   news: NewsItem[]; achievements: AchievementItem[]; teachers_count: number;
 }
 export interface Paginated<T> { count: number; next: string | null; previous: string | null; results: T[]; }
 
 export function dateLabel(value: string | null | undefined) {
   if (!value) return '';
-  return new Intl.DateTimeFormat('uz-UZ', { dateStyle: 'medium' }).format(new Date(value));
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '';
+  return new Intl.DateTimeFormat('uz-UZ', { dateStyle: 'medium', timeZone: 'Asia/Samarkand' }).format(date);
 }

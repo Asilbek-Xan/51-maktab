@@ -16,8 +16,23 @@ export async function POST(req: Request) {
       cache: 'no-store',
       signal: AbortSignal.timeout(20_000),
     });
-    const data = await r.json().catch(() => ({}));
-    if (!r.ok || !data.token) return NextResponse.json({ error: 'Login yoki parol noto‘g‘ri' }, { status: 401 });
+    if ([400, 401, 403].includes(r.status)) {
+      return NextResponse.json({ error: 'Login yoki parol noto‘g‘ri' }, { status: 401 });
+    }
+    if (r.status === 429) {
+      const retryAfter = r.headers.get('retry-after');
+      return NextResponse.json({ error: 'Kirish xizmati vaqtincha band. Keyinroq qayta urinib ko‘ring.' }, {
+        status: 429,
+        headers: retryAfter ? { 'Retry-After': retryAfter } : undefined,
+      });
+    }
+    if (!r.ok) {
+      return NextResponse.json({ error: 'Kirish xizmati vaqtincha ishlamayapti' }, { status: 502 });
+    }
+    const data = await r.json();
+    if (typeof data?.token !== 'string' || !data.token) {
+      return NextResponse.json({ error: 'Kirish xizmati vaqtincha ishlamayapti' }, { status: 502 });
+    }
     setPanelToken(data.token);
     return NextResponse.json({ ok: true });
   } catch {

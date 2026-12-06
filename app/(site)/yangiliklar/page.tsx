@@ -5,6 +5,7 @@ import { safeGet, NewsItem, Paginated } from '@/lib/api';
 import JsonLd from '@/components/JsonLd';
 import { absoluteSiteUrl, pageMetadata } from '@/lib/site';
 import Link from 'next/link';
+import { redirect } from 'next/navigation';
 import EmptyState from '@/components/EmptyState';
 import { Search } from 'lucide-react';
 
@@ -12,12 +13,19 @@ export const revalidate = 60;
 
 export const metadata: Metadata = pageMetadata('/yangiliklar', 'Yangiliklar va e’lonlar', 'Muzrabot tumani 51-sonli maktabining yangiliklari, yutuqlari va rasmiy e’lonlari.', 'Maktab hayotidagi voqealar, yutuqlar va rasmiy e’lonlar.');
 
-export default async function NewsPage({ searchParams }: { searchParams: { page?: string; q?: string } }) {
-  const currentPage = Math.max(1, Number.parseInt(searchParams.page || '1', 10) || 1);
-  const q = (searchParams.q || '').trim().slice(0, 80);
+export default async function NewsPage({ searchParams }: { searchParams: { page?: string | string[]; q?: string | string[] } }) {
+  const pageParam = Array.isArray(searchParams.page) ? searchParams.page[0] : searchParams.page;
+  const query = Array.isArray(searchParams.q) ? searchParams.q[0] : searchParams.q;
+  const parsedPage = /^\d+$/.test(pageParam ?? '') ? Number(pageParam) : 1;
+  const currentPage = Number.isSafeInteger(parsedPage) && parsedPage > 0 ? parsedPage : 1;
+  const q = (query ?? '').trim().slice(0, 80);
   const qs = q ? `&search=${encodeURIComponent(q)}` : '';
   const pageHref = (p: number) => `/yangiliklar?page=${p}${q ? `&q=${encodeURIComponent(q)}` : ''}`;
-  const res = await safeGet<Paginated<NewsItem>>(`/news/?page=${currentPage}&page_size=12${qs}`);
+  const returnToFirstPage = () => redirect(pageHref(1));
+  const res = await safeGet<Paginated<NewsItem>>(`/news/?page=${currentPage}&page_size=12${qs}`, {
+    missingPage: currentPage > 1 ? returnToFirstPage : undefined,
+  });
+  if (currentPage > 1 && res?.results.length === 0) returnToFirstPage();
   const news = [...(res?.results ?? [])].sort((a, b) => Number(b.is_pinned) - Number(a.is_pinned));
   return (
     <div>

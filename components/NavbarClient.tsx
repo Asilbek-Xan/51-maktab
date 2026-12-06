@@ -4,6 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Menu, X, Phone } from 'lucide-react';
+import ThemeToggle from './ThemeToggle';
 
 const navLinks = [
   { name: 'Maktab haqida', href: '/biz-haqimizda' },
@@ -40,6 +41,7 @@ export default function NavbarClient({ phone, logo, name, subtitle }: { phone: s
         </nav>
 
         <div className="flex items-center gap-2">
+          <ThemeToggle />
           <a href={tel} className="hidden items-center gap-2 rounded-full border border-ink/25 px-5 py-2.5 text-sm font-bold transition hover:border-ink sm:inline-flex">
             <Phone className="h-4 w-4" /> {phone ? `Qo‘ng‘iroq: ${phone}` : 'Bog‘lanish'}
           </a>

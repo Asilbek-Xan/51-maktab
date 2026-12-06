@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 import { LayoutDashboard, Newspaper, Users, Trophy, Image as ImageIcon, MessageSquare, School, KeyRound, LogOut, ExternalLink, Menu, X, Bell } from 'lucide-react';
 import { useNewMessages } from './useNewMessages';
 import { isIosBrowserTab, removePushSubscription } from './pushClient';
+import ThemeToggle from '../ThemeToggle';
 
 const items = [
   { href: '/admin', label: 'Bosh panel', Icon: LayoutDashboard },
@@ -34,7 +35,10 @@ export default function Sidebar() {
 
   const nav = (
     <nav className="flex h-full flex-col gap-1 p-4">
-      <p className="px-3 pb-4 pt-2 text-lg font-extrabold text-brand-700">51-maktab <span className="font-medium text-slate-400">panel</span></p>
+      <div className="flex items-center justify-between gap-2 px-3 pb-4 pt-2">
+        <p className="text-lg font-extrabold text-brand-700">51-maktab <span className="font-medium text-slate-400">panel</span></p>
+        <span className="hidden lg:block"><ThemeToggle /></span>
+      </div>
       {items.map(({ href, label, Icon }) => {
         const active = href === '/admin' ? path === '/admin' : path.startsWith(href);
         return (
@@ -60,7 +64,7 @@ export default function Sidebar() {
     <>
       <div className="sticky top-0 z-30 flex items-center justify-between border-b border-slate-200 bg-white px-4 py-3 lg:hidden">
         <span className="flex items-center gap-2 font-extrabold text-brand-700">51-maktab panel{unread > 0 && <span className="rounded-full bg-red-500 px-2 py-0.5 text-xs font-bold text-white">{unread}</span>}</span>
-        <button onClick={() => setOpen(!open)} aria-label="Menyu">{open ? <X /> : <Menu />}</button>
+        <div className="flex items-center gap-2"><ThemeToggle /><button onClick={() => setOpen(!open)} aria-label="Menyu" aria-expanded={open}>{open ? <X /> : <Menu />}</button></div>
       </div>
       {open && <div className="fixed inset-x-0 bottom-0 top-[53px] z-20 bg-white lg:hidden">{nav}</div>}
       <aside className="sticky top-0 hidden h-screen w-64 shrink-0 border-r border-slate-200 bg-white lg:block">{nav}</aside>

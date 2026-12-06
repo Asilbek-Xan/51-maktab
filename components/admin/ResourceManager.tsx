@@ -27,6 +27,7 @@ async function shrinkImage(file: File): Promise<File> {
     if (!keepPng) { ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, canvas.width, canvas.height); }
     ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
     const type = keepPng ? 'image/png' : 'image/jpeg';
+    bitmap.close();
     const blob = await new Promise<Blob | null>((res) => canvas.toBlob(res, type, 0.85));
     if (!blob || blob.size >= file.size) return file;
     const name = keepPng ? file.name : file.name.replace(/\.[^.]+$/, '') + '.jpg';
@@ -117,9 +118,15 @@ export default function ResourceManager({ resource }: { resource: Resource }) {
     const key = visKeys.find((k) => row[k] === false);
     if (!key) return;
     const fd = new FormData(); fd.append(key, 'true');
-    const r = await fetch(api(`${resource.endpoint}/${row.id}/`), { method: 'PATCH', body: fd });
-    if (r.ok) { flash('Saytga chiqarildi'); load(); }
-    else { const d = await r.json().catch(() => ({})); flash(`Bo‘lmadi: ${errorText(d, resource) || `HTTP ${r.status}`}`); }
+    try {
+      const r = await fetch(api(`${resource.endpoint}/${row.id}/`), { method: 'PATCH', body: fd });
+      if (r.status === 401) { window.location.href = '/admin/login'; return; }
+      if (!r.ok) throw new Error(errorText(await r.json().catch(() => null), resource) || `HTTP ${r.status}`);
+      flash('Saytga chiqarildi');
+      load();
+    } catch (error) {
+      flash(`Saytga chiqarib bo‘lmadi: ${error instanceof Error ? error.message : 'serverga ulanib bo‘lmadi'}`);
+    }
   }
 
   useEffect(() => { load(); }, [load]);
@@ -146,9 +153,13 @@ export default function ResourceManager({ resource }: { resource: Resource }) {
     try {
       const r = await fetch(api(`${resource.endpoint}/${row.id}/`), { cache: 'no-store' });
       if (r.status === 401) { window.location.href = '/admin/login'; return; }
-      setEditing(r.ok ? { ...row, ...(await r.json()) } : row);
-    } catch { setEditing(row); }
-    setOpening(null);
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      setEditing({ ...row, ...(await r.json()) });
+    } catch {
+      flash('Yozuvni yuklab bo‘lmadi. Qayta urinib ko‘ring.');
+    } finally {
+      setOpening(null);
+    }
   }
 
   async function remove(row: Row) {
@@ -318,10 +329,16 @@ function RecordForm({ resource, initial, inline, onSaved }: { resource: Resource
       } catch { /* ro'yxat yuklanmasa — select bo'sh qoladi */ }
     });
   }, [resource]);
-  const withOptions = (f: Field): Field => (f.relation ? { ...f, options: relOptions[f.name] ?? [] } : f);
+  const formField = (f: Field): Field => {
+    if (f.relation) return { ...f, options: relOptions[f.name] ?? [] };
+    if (f.type === 'image' && initial && f.required) return { ...f, required: false };
+    return f;
+  };
 
   async function submit(e: React.FormEvent) {
-    e.preventDefault(); setBusy(true); setError('');
+    e.preventDefault();
+    if (resource.readOnly || busy) return;
+    setBusy(true); setError('');
     const isNew = !initial?.id && !resource.singleton;
     const fd = new FormData();
     resource.fields.forEach((f) => {
@@ -352,7 +369,7 @@ function RecordForm({ resource, initial, inline, onSaved }: { resource: Resource
   return (
     <form onSubmit={submit} className={`space-y-4 ${inline ? 'rounded-3xl bg-white p-6 shadow-sm sm:p-8' : ''}`}>
       <div className={inline ? 'grid gap-4 sm:grid-cols-2' : 'space-y-4'}>
-        {resource.fields.map((f) => <FieldInput key={f.name} f={withOptions(f)} value={values[f.name]} current={initial?.[f.name]} file={files[f.name]} disabled={ro} onChange={(v) => set(f.name, v)} onFile={async (file) => { const small = await shrinkImage(file); setFiles((p) => ({ ...p, [f.name]: small })); }} wide={inline && (f.type === 'textarea')} />)}
+        {resource.fields.map((f) => <FieldInput key={f.name} f={formField(f)} value={values[f.name]} current={initial?.[f.name]} file={files[f.name]} disabled={ro} onChange={(v) => set(f.name, v)} onFile={async (file) => { const small = await shrinkImage(file); setFiles((p) => ({ ...p, [f.name]: small })); }} wide={inline && (f.type === 'textarea')} />)}
       </div>
       {error && <p className="rounded-xl bg-red-50 p-3 text-sm font-semibold text-red-700">{error}</p>}
       {!ro && <button disabled={busy} className="btn-primary rounded-xl disabled:opacity-60">{busy ? 'Saqlanmoqda…' : 'Saqlash'}</button>}
@@ -399,7 +416,7 @@ function FieldInput({ f, value, current, file, disabled, onChange, onFile, wide 
     const preview = filePreview ?? mediaUrl(current);
     return wrap(<div className="flex items-center gap-4">
       {preview ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={preview} alt="" className="h-16 w-16 rounded-2xl object-cover" /> : <span className="h-16 w-16 rounded-2xl bg-slate-100" />}
-      <input type="file" accept="image/*" onChange={(e) => e.target.files?.[0] && onFile(e.target.files[0])} className="text-sm file:mr-3 file:rounded-full file:border-0 file:bg-brand-50 file:px-4 file:py-2 file:font-bold file:text-brand-700 hover:file:bg-brand-100" />
+      <input type="file" accept="image/*" required={f.required} disabled={disabled} onChange={(e) => e.target.files?.[0] && onFile(e.target.files[0])} className="text-sm file:mr-3 file:rounded-full file:border-0 file:bg-brand-50 file:px-4 file:py-2 file:font-bold file:text-brand-700 hover:file:bg-brand-100" />
     </div>);
   }
   return wrap(<input type={f.type} value={value ?? ''} disabled={disabled} required={f.required} onChange={(e) => onChange(e.target.value)} className="field" />);

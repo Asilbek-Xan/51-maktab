@@ -59,17 +59,19 @@ async function searchIds(q: string, all: AchievementItem[]): Promise<Set<number>
   const g = normGrade(q);
   const low = q.toLowerCase();
   for (const a of all) {
-    const [num, letter] = (a.grade || '').toUpperCase().split('-');
-    if (g && num === g.num && (!g.letter || letter === g.letter)) ids.add(a.id);
-    if (a.teacher?.full_name?.toLowerCase().includes(low)) ids.add(a.id);
+    const grade = normGrade(a.grade || '');
+    if (g && grade?.num === g.num && (!g.letter || grade.letter === g.letter)) ids.add(a.id);
+    if ([a.student_name, a.title, a.teacher?.full_name].some((value) => value?.toLowerCase().includes(low))) ids.add(a.id);
   }
   return ids;
 }
 
-export default async function AchievementsPage({ searchParams }: { searchParams: { daraja?: string; q?: string } }) {
+export default async function AchievementsPage({ searchParams }: { searchParams: { daraja?: string | string[]; q?: string | string[] } }) {
   const all = await getAll();
-  const active = LEVELS.some((l) => l.value === searchParams.daraja) ? searchParams.daraja! : '';
-  const q = (searchParams.q || '').trim().slice(0, 80);
+  const level = Array.isArray(searchParams.daraja) ? searchParams.daraja[0] : searchParams.daraja;
+  const query = Array.isArray(searchParams.q) ? searchParams.q[0] : searchParams.q;
+  const active = LEVELS.find((l) => l.value === level)?.value ?? '';
+  const q = (query ?? '').trim().slice(0, 80);
   const found = q && all ? await searchIds(q, all) : null;
   const sorted = [...(all ?? [])].sort((a, b) => (b.date || '').localeCompare(a.date || '') || (LEVEL_RANK[a.level] ?? 9) - (LEVEL_RANK[b.level] ?? 9));
   const list = sorted.filter((a) => (!active || a.level === active) && (!found || found.has(a.id)));

@@ -27,7 +27,8 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="uz" className={`scroll-smooth ${manrope.variable}`}>
+    <html lang="uz" className={`scroll-smooth ${manrope.variable}`} suppressHydrationWarning>
+      <head><script dangerouslySetInnerHTML={{ __html: `(()=>{const root=document.documentElement,system=matchMedia('(prefers-color-scheme: dark)');function apply(){let theme;try{theme=localStorage.getItem('school-theme')}catch{}root.dataset.theme=theme==='light'||theme==='dark'?theme:system.matches?'dark':'light'}apply();system.addEventListener('change',apply);addEventListener('storage',event=>{if(event.key==='school-theme'||event.key===null)apply()})})()` }} /></head>
       <body className="min-h-screen bg-paper font-sans text-ink selection:bg-brand-600 selection:text-white">{children}</body>
     </html>
   );

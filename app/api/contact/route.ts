@@ -121,12 +121,17 @@ export async function POST(request: Request) {
       cache: 'no-store',
       signal: AbortSignal.timeout(20_000),
     });
+    if (upstream.ok) {
+      await Promise.all([notifyTelegram(checked.data), notifyAdmins(checked.data)]);
+      if (upstream.status === 204 || upstream.status === 205) {
+        return new NextResponse(null, { status: upstream.status });
+      }
+    }
     const contentType = upstream.headers.get('content-type') || '';
     const payload = contentType.includes('application/json')
-      ? await upstream.json()
-      : { error: await upstream.text() };
-    if (upstream.ok) await Promise.all([notifyTelegram(checked.data), notifyAdmins(checked.data)]);
-    return NextResponse.json(payload, { status: upstream.status });
+      ? await upstream.json().catch(() => null)
+      : null;
+    return NextResponse.json(payload ?? (upstream.ok ? { ok: true } : { error: 'Murojaatni yuborib bo‘lmadi.' }), { status: upstream.status });
   } catch (error) {
     // Ichki xato matni (masalan "fetch failed") foydalanuvchiga ko'rsatilmaydi — faqat logga
     console.error('Contact API proxy error:', error instanceof Error ? error.message : error);
