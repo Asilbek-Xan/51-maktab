@@ -83,15 +83,16 @@ export default async function HomePage() {
 
       {/* About + director */}
       <section className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
-        <div className="card grid gap-8 p-6 sm:p-10 lg:grid-cols-[0.8fr_1.2fr] lg:items-center">
+        <div className="card grid gap-8 p-4 sm:p-7 lg:grid-cols-2 lg:items-center">
           <div className="overflow-hidden rounded-3xl bg-brand-50">
             {mediaUrl(school?.director_photo)
-              ? <Image src={mediaUrl(school?.director_photo)!} alt={school?.director_name ? `Maktab direktori ${school.director_name}` : '51-sonli maktab direktori'} loading="lazy" width={800} height={800} sizes="(max-width: 1024px) 100vw, 40vw" className="h-80 w-full object-cover" />
+              ? <Image src={mediaUrl(school?.director_photo)!} alt={school?.director_name ? `Maktab direktori ${school.director_name}` : '51-sonli maktab direktori'} loading="lazy" width={800} height={800} sizes="(max-width: 1024px) 100vw, 50vw" className="h-[clamp(22rem,55vw,34rem)] w-full object-contain" />
               : <div className="flex h-80 items-center justify-center text-brand-300"><UserRound className="h-24 w-24" /></div>}
           </div>
-          <div className="space-y-4">
+          <div className="space-y-4 lg:pr-6">
+            <p className="inline-flex rounded-full bg-brand-50 px-4 py-2 text-sm font-bold text-brand-700">Direktor so‘zi</p>
             <h2 className="text-3xl font-extrabold tracking-tight sm:text-4xl">Ishonch va bilimga qurilgan maktab</h2>
-            <p className="line-clamp-5 leading-relaxed text-slate-600">{school?.director_message || school?.description || 'Bizning maqsadimiz — har bir o‘quvchi qobiliyatini to‘liq namoyon eta oladigan zamonaviy muhit yaratish.'}</p>
+            <p className="whitespace-pre-line leading-relaxed text-slate-600">{school?.director_message || school?.description || 'Bizning maqsadimiz — har bir o‘quvchi qobiliyatini to‘liq namoyon eta oladigan zamonaviy muhit yaratish.'}</p>
             <p className="font-extrabold">{school?.director_name || 'Maktab direktori'} <span className="font-medium text-slate-400">· direktor</span></p>
             <div className="flex flex-wrap gap-3 pt-2">
               <Link href="/biz-haqimizda" className="btn-primary">Maktab haqida <ArrowRight className="h-4 w-4" /></Link>

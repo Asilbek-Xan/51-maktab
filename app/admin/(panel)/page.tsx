@@ -1,3 +1,4 @@
+import ActivityChart from '@/components/admin/ActivityChart';
 import { cookies } from 'next/headers';
 import Link from 'next/link';
 import { Activity, ArrowUpRight, BarChart3, Image, LayoutDashboard, Medal, MessageSquare, Newspaper, School, Users } from 'lucide-react';
@@ -15,7 +16,6 @@ const sections = [
   { key: 'banners', label: 'Bannerlar', Icon: Image, trend: null, visibility: 'is_active' },
 ] as const;
 const trends = [sections[0], sections[1], sections[2]];
-const trendColors = ['bg-blue-500', 'bg-teal-500', 'bg-amber-500'];
 const SAMPLE_SIZE = 200;
 const LEVELS = ['maktab', 'tuman', 'viloyat', 'respublika', 'xalqaro'] as const;
 
@@ -71,7 +71,7 @@ export default async function Dashboard() {
     if (!list) return null;
     const counts = new Map<string, number>();
     for (const entry of list.entries) {
-      if (trend === 'published_at' && entry.is_published === false) continue;
+      if (trend !== 'created_at' && entry.is_published === false) continue;
       const value = entry[trend];
       if (!value) continue;
       const date = new Date(value);
@@ -81,7 +81,6 @@ export default async function Dashboard() {
     }
     return months.map(({ key }) => counts.get(key) ?? 0);
   });
-  const chartMax = Math.max(1, ...monthly.flatMap(counts => counts ?? []));
   const partial = trends.some((_, i) => data[i] && data[i]!.total > data[i]!.entries.length);
   const achievements = data[2]?.entries;
   const achievementLevels = LEVELS.map(level => ({
@@ -127,33 +126,7 @@ export default async function Dashboard() {
             <div><h2 id="activity-heading" className="font-extrabold">Olti oylik faollik</h2><p className="mt-0.5 text-sm text-slate-500">Yangilikning e’lon sanasi, murojaat va yutuq sanasi bo‘yicha</p></div>
           </div>
           {monthly.every(series => series === null) ? <p className="py-12 text-center text-sm text-slate-500">Ma’lumot yuklanmadi.</p> : (
-            <figure className="mt-5">
-              <ul className="flex flex-wrap gap-x-4 gap-y-2 text-xs font-bold text-slate-600">
-                {trends.map(({ label }, index) => <li key={label} className="flex items-center gap-1.5"><span className={`h-2.5 w-2.5 rounded-full ${trendColors[index]}`} />{label}{monthly[index] === null && ' (yuklanmadi)'}</li>)}
-              </ul>
-              <div className="mt-3 grid grid-cols-[auto_minmax(0,1fr)] gap-2" aria-hidden="true">
-                <div className="flex h-36 flex-col justify-between pb-1 text-xs font-semibold tabular-nums text-slate-500"><span>{chartMax}</span><span>0</span></div>
-                <div className="grid grid-cols-6 gap-1 sm:gap-3">
-                  {months.map((month, index) => (
-                    <div key={month.key} className="min-w-0 text-center">
-                      <div className="flex h-36 items-end justify-center gap-0.5 border-b border-slate-200 sm:gap-1">
-                        {monthly.map((series, seriesIndex) => {
-                          const count = series?.[index] ?? 0;
-                          return <div key={seriesIndex} className={`w-2.5 rounded-t-sm sm:w-5 ${trendColors[seriesIndex]}`} style={{ height: `${count / chartMax * 100}%` }} title={`${trends[seriesIndex].label}: ${count}`} />;
-                        })}
-                      </div>
-                      <div className="mt-2 truncate text-xs font-bold text-slate-600">{month.label}</div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-              <table className="sr-only">
-                <caption>Olti oylik faollik</caption>
-                <thead><tr><th scope="col">Oy</th>{trends.map(({ label }) => <th key={label} scope="col">{label}</th>)}</tr></thead>
-                <tbody>{months.map((month, index) => <tr key={month.key}><th scope="row">{month.label}</th>{monthly.map((series, i) => <td key={i}>{series?.[index] ?? 'Yuklanmadi'}</td>)}</tr>)}</tbody>
-              </table>
-              {partial && <figcaption className="mt-4 text-xs text-slate-500">Grafik har bir bo‘limning yuklangan yozuvlarini qamrab oladi. Jami sonlar yuqorida berilgan.</figcaption>}
-            </figure>
+            <ActivityChart months={months} series={monthly} labels={trends.map(t => t.label)} partial={partial} />
           )}
         </section>
 
@@ -164,7 +137,7 @@ export default async function Dashboard() {
               {achievementLevels.map(({ name, count }) => (
                 <li key={name}>
                   <div className="mb-1 flex justify-between gap-3 text-sm"><span className="font-semibold text-slate-600">{name}</span><span className="font-bold tabular-nums">{count}</span></div>
-                  <div aria-hidden="true" className="h-2 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-blue-500" style={{ width: `${count / Math.max(1, achievements.length) * 100}%` }} /></div>
+                  <div aria-hidden="true" className="h-2 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-emerald-500" style={{ width: `${count / Math.max(1, achievements.length) * 100}%` }} /></div>
                 </li>
               ))}
             </ul>

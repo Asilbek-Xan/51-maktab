@@ -1,9 +1,8 @@
+import Toasts from '@/components/Toasts';
 import type { Metadata } from "next";
 import "./globals.css";
-import { Manrope } from "next/font/google";
 import { SITE_URL, SITE_NAME, OG_IMAGE } from "@/lib/site";
 
-const manrope = Manrope({ subsets: ["latin", "latin-ext", "cyrillic"], variable: "--font-manrope", display: "swap" });
 
 const siteTitle = "51-sonli maktab | Muzrabot tumani, Surxondaryo viloyati";
 const siteDescription = "Surxondaryo viloyati Muzrabot tumani 51-sonli umumiy o'rta ta'lim maktabining rasmiy axborot portali.";
@@ -27,9 +26,11 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="uz" className={`scroll-smooth ${manrope.variable}`} suppressHydrationWarning>
-      <head><script dangerouslySetInnerHTML={{ __html: `(()=>{const root=document.documentElement,system=matchMedia('(prefers-color-scheme: dark)');function apply(){let theme;try{theme=localStorage.getItem('school-theme')}catch{}root.dataset.theme=theme==='light'||theme==='dark'?theme:system.matches?'dark':'light'}apply();system.addEventListener('change',apply);addEventListener('storage',event=>{if(event.key==='school-theme'||event.key===null)apply()})})()` }} /></head>
-      <body className="min-h-screen bg-paper font-sans text-ink selection:bg-brand-600 selection:text-white">{children}</body>
+    <html lang="uz" className="scroll-smooth" suppressHydrationWarning>
+      <head>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@200..800&display=swap" />
+        <script dangerouslySetInnerHTML={{ __html: `(()=>{const root=document.documentElement,system=matchMedia('(prefers-color-scheme: dark)');function apply(){let theme;try{theme=localStorage.getItem('school-theme')}catch{}root.dataset.theme=theme==='light'||theme==='dark'?theme:system.matches?'dark':'light'}apply();system.addEventListener('change',apply);addEventListener('storage',event=>{if(event.key==='school-theme'||event.key===null)apply()})})()` }} /></head>
+      <body className="min-h-screen bg-paper font-sans text-ink selection:bg-brand-600 selection:text-white">{children}<Toasts /></body>
     </html>
   );
 }

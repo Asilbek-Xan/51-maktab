@@ -1,4 +1,5 @@
 'use client';
+import { toast } from '@/components/Toasts';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { syncPushSubscription, type PushState } from './pushClient';
@@ -35,6 +36,7 @@ export function useNewMessages(onMessagesPage: boolean) {
     const state = await syncPushSubscription().catch(() => 'off' as PushState);
     pushOn.current = state === 'on';
     setPush(state);
+    return state;
   }, []);
 
   useEffect(() => {
@@ -100,9 +102,18 @@ export function useNewMessages(onMessagesPage: boolean) {
 
   const enableNotifications = useCallback(async () => {
     if (typeof Notification === 'undefined') return;
-    const result = await Notification.requestPermission();
-    setPermission(result);
-    if (result === 'granted') await sync();
+    try {
+      const result = await Notification.requestPermission();
+      setPermission(result);
+      if (result === 'granted') {
+        if (await sync() === 'on') toast('Yangi murojaatlar haqida bildirishnoma olasiz.');
+        else toast('Bildirishnomalar faqat panel ochiq turganda keladi.', 'info');
+      } else if (result === 'denied') {
+        toast('Bildirishnomalarni yoqish uchun brauzer sozlamalaridan ruxsat bering.', 'info');
+      }
+    } catch {
+      toast('Bildirishnomalarni yoqib bo‘lmadi. Brauzer ruxsatlarini tekshiring.', 'error');
+    }
   }, [sync]);
 
   return { unread, permission, push, enableNotifications };

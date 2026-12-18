@@ -34,7 +34,7 @@ export default function HeroSlider({ slides, heading, district, workingHours, te
       onFocus={() => setPaused(true)} onBlur={() => setPaused(false)}
       aria-roledescription={n > 1 ? 'karusel' : undefined}
     >
-      <div className={`relative z-10 grid items-center gap-8 px-6 py-12 sm:px-12 lg:py-0 ${withImage ? 'lg:grid-cols-[1.1fr_0.9fr]' : ''}`}>
+      <div className={`relative z-10 grid items-center gap-8 px-6 py-12 sm:px-12 lg:py-0 ${withImage ? 'lg:grid-cols-2' : ''}`}>
         <div className="hero-seq space-y-6 lg:py-20">
           <span className="inline-block rounded-full bg-white/15 px-4 py-1.5 text-xs font-bold">{district}</span>
           <div className="space-y-3">
@@ -63,14 +63,14 @@ export default function HeroSlider({ slides, heading, district, workingHours, te
           )}
         </div>
         {withImage && (
-          <div className="relative mx-auto h-[22rem] w-full max-w-md self-end lg:h-[30rem] lg:max-w-none">
+          <div className="relative mx-auto h-[clamp(19rem,90vw,32rem)] w-full max-w-lg lg:my-6 lg:h-[34rem] lg:max-w-none">
             {slides.map((x, k) => x.image && (
               <Image key={k} src={x.image} alt={x.title || 'Muzrabot tumani 51-sonli maktabi'} priority={k === 0} fetchPriority={k === 0 ? 'high' : 'low'} loading={k === 0 ? undefined : 'lazy'}
                 width={900} height={960} sizes="(max-width: 1024px) 100vw, 50vw"
-                className={`absolute inset-0 h-full w-full rounded-t-[10rem] object-cover transition-opacity duration-700 ${k === i ? 'opacity-100' : 'opacity-0'}`} aria-hidden={k !== i} />
+                className={`absolute inset-x-0 top-0 h-[calc(100%-3.5rem)] w-full rounded-2xl object-contain transition-opacity duration-700 ${k === i ? 'opacity-100' : 'opacity-0'}`} aria-hidden={k !== i} />
             ))}
             {!!teachersCount && teachersCount > 0 && (
-              <div className="absolute -left-2 bottom-8 rounded-2xl bg-white px-5 py-3 text-ink shadow-xl">
+              <div className="absolute bottom-0 left-1/2 flex -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-full bg-white px-4 py-1 text-ink shadow-lg">
                 <p className="text-2xl font-extrabold text-brand-700">{teachersCount}</p>
                 <p className="text-xs font-semibold text-slate-500">Pedagog xodim</p>
               </div>

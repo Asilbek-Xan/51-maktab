@@ -16,7 +16,6 @@ export default function SiteError({ error, reset }: { error: Error & { digest?: 
         <button onClick={reset} className="btn-primary"><RotateCcw className="h-4 w-4" /> Qayta urinish</button>
         <Link href="/" className="btn-outline">Bosh sahifa</Link>
       </div>
-      {error.digest && <p className="mt-6 text-xs text-slate-400">Xato kodi: {error.digest}</p>}
     </section>
   );
 }

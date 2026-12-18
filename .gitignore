@@ -12,3 +12,6 @@ build/
 *.tsbuildinfo
 desktop.ini
 .DS_Store
+
+.resumes/
+.next-dev/

@@ -1,3 +1,5 @@
+import { stageResume, removeResume } from '@/lib/resume-store';
+import { inspectResume } from '@/lib/resume-file';
 import { NextRequest, NextResponse } from 'next/server';
 import { revalidatePath, revalidateTag } from 'next/cache';
 import { clearApiMemoryCache } from '@/lib/api';
@@ -23,8 +25,32 @@ async function proxy(req: NextRequest, { params }: { params: { path: string[] } 
   if (ct) headers['Content-Type'] = ct;
   const hasBody = !['GET', 'HEAD', 'DELETE'].includes(req.method);
 
+  const teacher = /^teachers(?:\/[1-9]\d*)?$/.test(suffix);
+  let pending: Awaited<ReturnType<typeof stageResume>> | undefined;
+  let remove = teacher && req.method === 'DELETE' && !!segments[1];
   try {
-    const r = await fetch(url, { method: req.method, headers, body: hasBody ? await req.arrayBuffer() : undefined, cache: 'no-store', signal: AbortSignal.timeout(45_000) });
+    let body: BodyInit | undefined;
+    if (teacher && hasBody && ct?.startsWith('multipart/form-data')) {
+      const form = await req.formData();
+      const file = form.get('resume_file');
+      remove = form.get('remove_resume') === '1' && !!segments[1];
+      form.delete('resume_file');
+      form.delete('remove_resume');
+      if (file && typeof file !== 'string') {
+        try { await inspectResume(file); }
+        catch { return NextResponse.json({ error: '4 MB gacha yaroqli PDF yoki DOCX tanlang.' }, { status: 400 }); }
+        try { pending = await stageResume(file); }
+        catch { return NextResponse.json({ error: 'Serverda rezyume saqlash joyi mavjud emas.' }, { status: 503 }); }
+      }
+      delete headers['Content-Type'];
+      body = form;
+    } else if (hasBody) body = await req.arrayBuffer();
+    const r = await fetch(url, { method: req.method, headers, body, cache: 'no-store', signal: AbortSignal.timeout(45_000) });
+    if (r.ok && (pending || remove)) {
+      const id = segments[1] || String((await r.clone().json()).id);
+      if (pending) await pending.commit(id);
+      else await removeResume(id);
+    }
     if (!r.ok) {
       // Vercel loglarida sababni ko'rish uchun (vercel logs)
       const snippet = await r.clone().text().then((t) => t.slice(0, 300)).catch(() => '');
@@ -43,6 +69,8 @@ async function proxy(req: NextRequest, { params }: { params: { path: string[] } 
     const timeout = error instanceof Error && (error.name === 'TimeoutError' || error.name === 'AbortError');
     console.error(`[panel] ${req.method} /${suffix}/ -> ${timeout ? 'timeout' : 'fetch failed'}:`, error instanceof Error ? (error.cause ?? error.message) : error);
     return NextResponse.json({ error: timeout ? 'Server javob bermadi (45 soniya). Qayta urinib ko‘ring.' : 'Serverga ulanib bo‘lmadi. Qayta urinib ko‘ring.' }, { status: timeout ? 504 : 502 });
+  } finally {
+    await pending?.discard().catch(() => {});
   }
 }
 

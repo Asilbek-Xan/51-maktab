@@ -1,4 +1,10 @@
 'use client';
+import { toast, requestMessage, showInvalidField } from '@/components/Toasts';
+import { useRouter } from 'next/navigation';
+import { initials } from '@/lib/person';
+import { readResume, writeResume } from '@/lib/resume';
+import { teacherFields } from '@/lib/teacher-import';
+import ResumeEditor from './ResumeEditor';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Plus, Pencil, Trash2, X, Check, Loader2 } from 'lucide-react';
@@ -35,18 +41,38 @@ async function shrinkImage(file: File): Promise<File> {
   } catch { return file; }
 }
 
-/** DRF xatosini o'qiladigan matnga aylantiradi: {"title": ["..."]} → "Sarlavha: ..." */
-function errorText(d: unknown, resource: Resource): string {
-  if (!d || typeof d !== 'object') return '';
-  return Object.entries(d as Record<string, unknown>).map(([k, v]) => {
-    const label = k === 'detail' || k === 'error' || k === 'non_field_errors' ? '' : (resource.fields.find((f) => f.name === k)?.label ?? k);
-    const text = Array.isArray(v) ? v.join(', ') : typeof v === 'object' ? JSON.stringify(v) : String(v);
-    return label ? `${label}: ${text}` : text;
-  }).join(' · ');
+function saveMessage(status: number, data: unknown, resource: Resource) {
+  if (status === 400 && data && typeof data === 'object') {
+    const field = resource.fields.find(f => Object.hasOwn(data, f.name));
+    if (field) return `«${field.label}» maydonini tekshirib, qayta saqlang.`;
+    return 'Ma’lumotlarni tekshiring. Majburiy maydonlarni to‘ldirib, qayta saqlang.';
+  }
+  return requestMessage(status, 'O‘zgarishlar saqlanmadi. Birozdan so‘ng qayta urinib ko‘ring.');
+}
+
+function useExpiredSession() {
+  const router = useRouter();
+  return useCallback(() => {
+    toast(requestMessage(401, ''), 'info');
+    router.replace('/admin/login');
+  }, [router]);
+}
+
+function StaffPhoto({ src, name, large = false }: { src: string | null; name?: string; large?: boolean }) {
+  const [failed, setFailed] = useState<string | null>(null);
+  const size = large ? 'h-16 w-16 rounded-2xl text-lg' : 'h-10 w-10 rounded-xl text-sm';
+  if (src && failed !== src) {
+    // eslint-disable-next-line @next/next/no-img-element
+    return <img src={src} alt="" loading="lazy" onError={() => setFailed(src)} className={`${size} shrink-0 object-cover`} />;
+  }
+  return <span aria-hidden="true" className={`${size} flex shrink-0 items-center justify-center bg-brand-50 font-extrabold text-brand-700`}>
+    {initials(name || '') || '—'}
+  </span>;
 }
 
 function cell(row: Row, c: Resource['columns'][number]) {
   const v = row[c.name];
+  if (c.name === 'photo') return <StaffPhoto name={row.full_name} src={teacherPhotoUrl(v)} />;
   if (c.kind === 'image') { const u = mediaUrl(row.thumbnail || v); return u ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={u} alt="" loading="lazy" className="h-10 w-10 rounded-xl object-cover" /> : <span className="block h-10 w-10 rounded-xl bg-slate-100" />; }
   if (c.kind === 'bool') return v ? <Check className="h-4 w-4 text-emerald-600" /> : <span className="text-slate-300">—</span>;
   if (c.kind === 'date') return v ? new Date(v).toLocaleDateString('uz-UZ') : '—';
@@ -65,7 +91,7 @@ function hiddenReason(row: Row, visKeys: string[]): string {
   const off = visKeys.find((k) => row[k] === false);
   if (off) return 'Saytda ko‘rsatish o‘chirilgan';
   if (row.published_at && new Date(row.published_at) > new Date()) return `E’lon vaqti: ${new Date(row.published_at).toLocaleString('uz-UZ')}`;
-  return 'Backend saytga bermayapti';
+  return 'E’lon sozlamalarini tekshiring';
 }
 
 export default function ResourceManager({ resource }: { resource: Resource }) {
@@ -74,20 +100,25 @@ export default function ResourceManager({ resource }: { resource: Resource }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [editing, setEditing] = useState<Row | 'new' | null>(null);
-  const [toast, setToast] = useState('');
+  const expired = useExpiredSession();
   const [publicIds, setPublicIds] = useState<Set<number> | null>(null);
   const [selected, setSelected] = useState<Set<number>>(new Set());
   const [bulkBusy, setBulkBusy] = useState(false);
 
   const load = useCallback(async () => {
+    function showLoadError(status?: number) {
+      const message = requestMessage(status, 'Ma’lumotlarni yuklab bo‘lmadi. Qayta urinib ko‘ring.');
+      setError(message);
+      toast(message, 'error');
+    }
     setLoading(true); setError('');
     try {
       const [r, pub] = await Promise.all([
         fetch(api(`${resource.endpoint}/${resource.singleton ? '' : '?page_size=200'}`), { cache: 'no-store' }),
         tracksSite(resource) ? fetch(`/api/panel-public-ids/${resource.endpoint}`, { cache: 'no-store' }).then((x) => x.json()).catch(() => null) : null,
       ]);
-      if (r.status === 401) { window.location.href = '/admin/login'; return; }
-      if (!r.ok) throw new Error(`Server javobi: HTTP ${r.status}`);
+      if (r.status === 401) { expired(); return; }
+      if (!r.ok) { showLoadError(r.status); return; }
       const d = await r.json();
       if (resource.singleton) setSingle(d);
       else {
@@ -97,9 +128,9 @@ export default function ResourceManager({ resource }: { resource: Resource }) {
         setSelected((p) => new Set(list.filter((x) => p.has(x.id)).map((x) => x.id)));
       }
       setPublicIds(Array.isArray(pub?.ids) ? new Set(pub.ids) : null);
-    } catch (e) { setError(e instanceof Error ? e.message : 'Yuklab bo‘lmadi'); }
-    setLoading(false);
-  }, [resource]);
+    } catch { showLoadError(); }
+    finally { setLoading(false); }
+  }, [resource, expired]);
 
   // Panel API qaytargan, lekin formada yo'q "ko'rsatish" belgilarini topamiz
   const visKeys = useMemo(() => {
@@ -110,7 +141,7 @@ export default function ResourceManager({ resource }: { resource: Resource }) {
   }, [rows, resource]);
   const formResource = useMemo<Resource>(() => ({
     ...resource,
-    fields: [...resource.fields, ...visKeys.map((k) => ({ name: k, label: 'Saytda ko‘rsatish', type: 'checkbox' as const, hint: `Backend maydoni: ${k}` }))],
+    fields: [...resource.fields, ...visKeys.map((k) => ({ name: k, label: 'Saytda ko‘rsatish', type: 'checkbox' as const, hint: 'Yoqilsa, yozuv saytda ko‘rinadi.' }))],
   }), [resource, visKeys]);
   const hiddenCount = publicIds ? rows.filter((row) => !publicIds.has(row.id)).length : 0;
 
@@ -120,12 +151,15 @@ export default function ResourceManager({ resource }: { resource: Resource }) {
     const fd = new FormData(); fd.append(key, 'true');
     try {
       const r = await fetch(api(`${resource.endpoint}/${row.id}/`), { method: 'PATCH', body: fd });
-      if (r.status === 401) { window.location.href = '/admin/login'; return; }
-      if (!r.ok) throw new Error(errorText(await r.json().catch(() => null), resource) || `HTTP ${r.status}`);
-      flash('Saytga chiqarildi');
+      if (r.status === 401) { expired(); return; }
+      if (!r.ok) {
+        toast(requestMessage(r.status, 'Yozuvni saytga chiqarib bo‘lmadi. Qayta urinib ko‘ring.'), 'error');
+        return;
+      }
+      toast('Yozuv saytga chiqarildi.');
       load();
-    } catch (error) {
-      flash(`Saytga chiqarib bo‘lmadi: ${error instanceof Error ? error.message : 'serverga ulanib bo‘lmadi'}`);
+    } catch {
+      toast(requestMessage(undefined, ''), 'error');
     }
   }
 
@@ -135,15 +169,14 @@ export default function ResourceManager({ resource }: { resource: Resource }) {
     window.addEventListener('panel:new-messages', load);
     return () => window.removeEventListener('panel:new-messages', load);
   }, [resource.key, load]);
-  const flash = (m: string, ms = 3500) => { setToast(m); setTimeout(() => setToast(''), ms); };
 
   // Tavsiya etilgan rasm (masalan, xodim rasmi) qo'yilmagan yozuvlar — namunaviy demo_ rasmlar ham "yo'q" hisoblanadi
   const photoField = resource.fields.find((f) => f.type === 'image' && f.recommendText);
   const hasPhoto = (row: Row) => !!(photoField && teacherPhotoUrl(row[photoField.name]));
   const noPhotoCount = photoField ? rows.filter((row) => !hasPhoto(row)).length : 0;
   const afterSave = (d: Row) => {
-    if (photoField && !hasPhoto(d)) flash(`Saqlandi. ${photoField.recommendText}`, 6000);
-    else flash('Saqlandi');
+    if (photoField && !hasPhoto(d)) toast(`Saqlandi. ${photoField.recommendText}`, 'info', 6500);
+    else toast('Ma’lumotlar saqlandi.');
   };
 
   // Ro'yxatda ba'zi maydonlar bo'lmasligi mumkin — tahrirlashdan oldin to'liq yozuvni olamiz.
@@ -152,11 +185,11 @@ export default function ResourceManager({ resource }: { resource: Resource }) {
     setOpening(row.id);
     try {
       const r = await fetch(api(`${resource.endpoint}/${row.id}/`), { cache: 'no-store' });
-      if (r.status === 401) { window.location.href = '/admin/login'; return; }
+      if (r.status === 401) { expired(); return; }
       if (!r.ok) throw new Error(`HTTP ${r.status}`);
       setEditing({ ...row, ...(await r.json()) });
     } catch {
-      flash('Yozuvni yuklab bo‘lmadi. Qayta urinib ko‘ring.');
+      toast('Yozuvni yuklab bo‘lmadi. Qayta urinib ko‘ring.', 'error');
     } finally {
       setOpening(null);
     }
@@ -166,13 +199,12 @@ export default function ResourceManager({ resource }: { resource: Resource }) {
     if (!confirm(`“${row[resource.titleField] ?? row.id}” o‘chirilsinmi?`)) return;
     try {
       const r = await fetch(api(`${resource.endpoint}/${row.id}/`), { method: 'DELETE' });
-      if (r.status === 401) { window.location.href = '/admin/login'; return; }
-      if (r.ok || r.status === 204) { setRows((p) => p.filter((x) => x.id !== row.id)); flash('O‘chirildi'); load(); }
-      else { const d = await r.json().catch(() => ({})); flash(`O‘chirib bo‘lmadi: ${errorText(d, resource) || `HTTP ${r.status}`}`); }
-    } catch { flash('Serverga ulanib bo‘lmadi'); }
+      if (r.status === 401) { expired(); return; }
+      if (r.ok || r.status === 204) { setRows((p) => p.filter((x) => x.id !== row.id)); toast('Yozuv o‘chirildi.'); load(); }
+      else toast(requestMessage(r.status, 'Yozuvni o‘chirib bo‘lmadi. Qayta urinib ko‘ring.'), 'error');
+    } catch { toast(requestMessage(undefined, ''), 'error'); }
   }
 
-  // ---- Ko'plab tanlash ----
   const allSelected = rows.length > 0 && rows.every((r) => selected.has(r.id));
   const someSelected = selected.size > 0 && !allSelected;
   const toggleAll = () => setSelected(allSelected ? new Set() : new Set(rows.map((r) => r.id)));
@@ -185,7 +217,7 @@ export default function ResourceManager({ resource }: { resource: Resource }) {
     let failed = 0;
     for (let i = 0; i < items.length; i += 4) {
       const res = await Promise.all(items.slice(i, i + 4).map((row) => fn(row).catch(() => null)));
-      if (res.some((r) => r?.status === 401)) { window.location.href = '/admin/login'; return -1; }
+      if (res.some((r) => r?.status === 401)) { expired(); return -1; }
       failed += res.filter((r) => !r || !(r.ok || r.status === 204)).length;
     }
     return failed;
@@ -198,7 +230,7 @@ export default function ResourceManager({ resource }: { resource: Resource }) {
     const failed = await runBulk(items, (row) => fetch(api(`${resource.endpoint}/${row.id}/`), { method: 'DELETE' }));
     setBulkBusy(false);
     if (failed < 0) return;
-    flash(failed ? `${items.length - failed} ta o‘chirildi, ${failed} tasini o‘chirib bo‘lmadi` : `${items.length} ta yozuv o‘chirildi`);
+    toast(failed ? `${items.length - failed} ta o‘chirildi, ${failed} tasini o‘chirib bo‘lmadi` : `${items.length} ta yozuv o‘chirildi`, failed ? 'error' : 'success');
     setSelected(new Set()); load();
   }
 
@@ -212,7 +244,7 @@ export default function ResourceManager({ resource }: { resource: Resource }) {
     });
     setBulkBusy(false);
     if (failed < 0) return;
-    flash(failed ? `${items.length - failed} ta chiqarildi, ${failed} tasida xato` : `${items.length} ta yozuv saytga chiqarildi`);
+    toast(failed ? `${items.length - failed} ta chiqarildi, ${failed} tasini chiqarib bo‘lmadi` : `${items.length} ta yozuv saytga chiqarildi`, failed ? 'error' : 'success');
     setSelected(new Set()); load();
   }
 
@@ -223,7 +255,7 @@ export default function ResourceManager({ resource }: { resource: Resource }) {
         {!resource.readOnly && !resource.singleton && <button onClick={() => setEditing('new')} className="btn-primary"><Plus className="h-4 w-4" /> Qo‘shish</button>}
       </div>
 
-      {error && <p className="rounded-2xl bg-red-50 p-4 text-sm font-semibold text-red-700">{error}</p>}
+      {error && <p className="rounded-2xl bg-red-50 p-4 text-sm font-semibold text-red-700">{error} <button onClick={load} className="underline">Qayta yuklash</button></p>}
       {!loading && noPhotoCount > 0 && (
         <p className="rounded-2xl bg-sky-50 p-4 text-sm font-semibold text-sky-800">
           {noPhotoCount} ta {resource.single}da rasm yo‘q — saytda ularning o‘rnida ism-familiya bosh harflari ko‘rinadi.
@@ -233,7 +265,7 @@ export default function ResourceManager({ resource }: { resource: Resource }) {
       {!loading && hiddenCount > 0 && (
         <p className="rounded-2xl bg-amber-50 p-4 text-sm font-semibold text-amber-800">
           {hiddenCount} ta yozuv saytda ko‘rinmayapti.{' '}
-          {visKeys.length ? 'Ularni “Saytga chiqarish” tugmasi bilan yoki tahrirlashda “Saytda ko‘rsatish” belgisini yoqib chiqaring.' : 'Backend ularni ommaviy API’ga bermayapti — Django’dagi filtrni tekshirish kerak.'}
+          {visKeys.length ? 'Ularni “Saytga chiqarish” tugmasi bilan yoki tahrirlashda “Saytda ko‘rsatish” belgisini yoqib chiqaring.' : 'E’lon sanasi va ko‘rinish sozlamalarini tekshiring.'}
         </p>
       )}
       {!loading && !resource.singleton && selected.size > 0 && (
@@ -252,14 +284,14 @@ export default function ResourceManager({ resource }: { resource: Resource }) {
       )}
       {loading ? (
         <div className="flex justify-center p-16 text-slate-400"><Loader2 className="h-6 w-6 animate-spin" /></div>
-      ) : resource.singleton ? (
-        single && <RecordForm resource={resource} initial={single} inline onSaved={(d) => { setSingle(d); flash('Saqlandi'); }} />
+      ) : error ? null : resource.singleton ? (
+        single && <RecordForm resource={resource} initial={single} inline onSaved={(d) => { setSingle(d); toast('Ma’lumotlar saqlandi.'); }} />
       ) : (
         <div className="overflow-x-auto rounded-3xl bg-white shadow-sm">
           <table className="w-full text-left text-sm">
             <thead><tr className="border-b border-slate-100 text-xs uppercase tracking-wide text-slate-400">
               <th className="w-12 py-3.5 pl-5 pr-1">
-                <input type="checkbox" checked={allSelected} disabled={rows.length === 0} ref={(el) => { if (el) el.indeterminate = someSelected; }} onChange={toggleAll} aria-label="Hammasini belgilash" title="Hammasini belgilash" className="h-4 w-4 cursor-pointer accent-brand-600" />
+                <input type="checkbox" checked={allSelected} disabled={rows.length === 0} ref={(el) => { if (el) el.indeterminate = someSelected; }} onChange={toggleAll} aria-label="Hammasini belgilash" title="Hammasini belgilash" className="panel-check" />
               </th>
               {resource.columns.map((c) => <th key={c.name} className="px-5 py-3.5 font-bold">{c.label}</th>)}{publicIds && <th className="px-5 py-3.5 font-bold">Saytda</th>}<th className="w-28 px-5 py-3.5" />
             </tr></thead>
@@ -267,7 +299,7 @@ export default function ResourceManager({ resource }: { resource: Resource }) {
               {rows.length === 0 && <tr><td colSpan={resource.columns.length + 3} className="p-10 text-center"><p className="font-extrabold text-ink">Ma’lumot yo‘q</p><p className="mt-1 text-sm text-slate-400">{resource.readOnly ? 'Hozircha murojaat kelmagan.' : 'Hozircha yozuv kiritilmagan. “Qo‘shish” tugmasi bilan birinchisini qo‘shing.'}</p></td></tr>}
               {rows.map((row) => (
                 <tr key={row.id} className={`border-b border-slate-50 last:border-0 ${selected.has(row.id) ? 'bg-brand-50/60' : 'hover:bg-slate-50/60'}`}>
-                  <td className="py-3 pl-5 pr-1"><input type="checkbox" checked={selected.has(row.id)} onChange={() => toggleOne(row.id)} aria-label="Belgilash" className="h-4 w-4 cursor-pointer accent-brand-600" /></td>
+                  <td className="py-3 pl-5 pr-1"><input type="checkbox" checked={selected.has(row.id)} onChange={() => toggleOne(row.id)} aria-label="Belgilash" className="panel-check" /></td>
                   {resource.columns.map((c) => <td key={c.name} className="max-w-xs px-5 py-3">{cell(row, c)}</td>)}
                   {publicIds && <td className="px-5 py-3">
                     {publicIds.has(row.id)
@@ -301,7 +333,6 @@ export default function ResourceManager({ resource }: { resource: Resource }) {
           </div>
         </div>
       )}
-      {toast && <div role="status" className="fixed bottom-6 left-1/2 z-[60] w-max max-w-[calc(100%-2rem)] -translate-x-1/2 rounded-2xl bg-ink px-5 py-2.5 text-center text-sm font-semibold text-white shadow-lg">{toast}</div>}
     </div>
   );
 }
@@ -311,10 +342,27 @@ function RecordForm({ resource, initial, inline, onSaved }: { resource: Resource
   const norm = (v: any) => (v && typeof v === 'object' && 'id' in v ? String(v.id) : typeof v === 'number' ? String(v) : v);
   // "Saytda ko'rsatish" yangi yozuvda yoqilgan turadi (aks holda backend uni yashirin saqlaydi)
   const isVisibility = (name: string) => name === resource.visibilityField || VISIBILITY_KEYS.includes(name);
-  const [values, setValues] = useState<Row>(() => Object.fromEntries(resource.fields.map((f) => [f.name, norm(initial?.[f.name]) ?? (f.type === 'checkbox' ? isVisibility(f.name) : '')])));
+  const defaults = useMemo<Row>(() => Object.fromEntries(resource.fields.map((f) => [f.name, norm(initial?.[f.name]) ?? (f.type === 'checkbox' ? isVisibility(f.name) : '')])), [resource, initial]);
+  const teacher = resource.key === 'teachers';
+  const [importMode, switchMode] = useState(teacher && !initial);
+  const [manual, setManual] = useState<Row>(defaults);
+  const [imported, setImported] = useState<Row>(defaults);
+  const [attachment, setAttachment] = useState<File | null>();
+  const [checking, setChecking] = useState(false);
+  const [editable, setEditable] = useState<string[]>([]);
+  const values = importMode ? imported : manual;
+  const setValues = importMode ? setImported : setManual;
+  const resume = importMode ? attachment : undefined;
+  const canSave = !importMode || (!checking && attachment !== undefined);
+  const onResume = useCallback((file: File | null | undefined, content = '') => {
+    setAttachment(file);
+    const next = { ...defaults, ...teacherFields(content, resource.fields) };
+    setEditable(resource.fields.filter(f => f.required && !next[f.name]).map(f => f.name));
+    setImported(next);
+  }, [defaults, resource.fields]);
   const [files, setFiles] = useState<Record<string, File>>({});
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
+  const expired = useExpiredSession();
   const set = (n: string, v: any) => setValues((p) => ({ ...p, [n]: v }));
 
   // relation maydonlari uchun variantlarni yuklash (masalan, ustozlar)
@@ -323,12 +371,14 @@ function RecordForm({ resource, initial, inline, onSaved }: { resource: Resource
     resource.fields.filter((f) => f.relation).forEach(async (f) => {
       try {
         const r = await fetch(api(`${f.relation!.endpoint}/?page_size=200`), { cache: 'no-store' });
+        if (r.status === 401) { expired(); return; }
+        if (!r.ok) throw new Error();
         const d = await r.json();
         const list: Row[] = Array.isArray(d) ? d : d.results ?? [];
         setRelOptions((p) => ({ ...p, [f.name]: list.map((x) => ({ value: String(x.id), label: String(x[f.relation!.labelField] ?? x.id) })) }));
-      } catch { /* ro'yxat yuklanmasa — select bo'sh qoladi */ }
+      } catch { toast(`«${f.label}» ro‘yxatini yuklab bo‘lmadi. Oynani qayta oching.`, 'error'); }
     });
-  }, [resource]);
+  }, [resource, expired]);
   const formField = (f: Field): Field => {
     if (f.relation) return { ...f, options: relOptions[f.name] ?? [] };
     if (f.type === 'image' && initial && f.required) return { ...f, required: false };
@@ -337,12 +387,12 @@ function RecordForm({ resource, initial, inline, onSaved }: { resource: Resource
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (resource.readOnly || busy) return;
-    setBusy(true); setError('');
+    if (resource.readOnly || busy || !canSave) return;
+    setBusy(true);
     const isNew = !initial?.id && !resource.singleton;
     const fd = new FormData();
     resource.fields.forEach((f) => {
-      if (f.type === 'image') { if (files[f.name]) fd.append(f.name, files[f.name]); return; }
+      if (f.type === 'image') { if (!importMode && files[f.name]) fd.append(f.name, files[f.name]); return; }
       const v = values[f.name];
       const empty = v === '' || v == null;
       const hadValue = initial?.[f.name] !== '' && initial?.[f.name] != null;
@@ -351,33 +401,77 @@ function RecordForm({ resource, initial, inline, onSaved }: { resource: Resource
       // Tahrirlashda maydon tozalansa — bo'sh qiymat yuboramiz, aks holda eski matn qolib ketardi.
       else if (!isNew && hadValue) fd.append(f.name, '');
     });
+    if (resource.key === 'teachers') {
+      const { text, link } = readResume(values.bio ?? '');
+      fd.set('bio', resume === undefined ? writeResume(text, link) : text.trim());
+      if (resume) fd.set('resume_file', resume);
+      if (resume === null) fd.set('remove_resume', '1');
+    }
     const url = resource.singleton ? `${resource.endpoint}/` : isNew ? `${resource.endpoint}/` : `${resource.endpoint}/${initial!.id}/`;
-    const totalSize = Object.values(files).reduce((s, f) => s + f.size, 0);
-    if (totalSize > MAX_UPLOAD_BYTES) { setError(`Rasm juda katta (${(totalSize / 1024 / 1024).toFixed(1)} MB). 4 MB gacha rasm tanlang.`); setBusy(false); return; }
+    const totalSize = (resume?.size ?? 0) + (importMode ? 0 : Object.values(files).reduce((s, f) => s + f.size, 0));
+    if (totalSize > MAX_UPLOAD_BYTES) { toast(`Fayllar hajmi juda katta (${(totalSize / 1024 / 1024).toFixed(1)} MB). Jami 4 MB gacha fayl tanlang.`, 'error'); setBusy(false); return; }
     try {
       const r = await fetch(api(url), { method: isNew ? 'POST' : 'PATCH', body: fd });
-      if (r.status === 401) { window.location.href = '/admin/login'; return; }
-      if (r.status === 413) { setError('Rasm juda katta — kichikroq rasm tanlang.'); setBusy(false); return; }
+      if (r.status === 401) { expired(); return; }
       const d = await r.json().catch(() => ({}));
-      if (!r.ok) { setError(errorText(d, resource) || `Xatolik (HTTP ${r.status})`); setBusy(false); return; }
+      if (!r.ok) { toast(saveMessage(r.status, d, resource), 'error'); setBusy(false); return; }
       onSaved(d);
-    } catch { setError('Serverga ulanib bo‘lmadi'); }
+    } catch { toast(requestMessage(undefined, ''), 'error'); }
     setBusy(false);
   }
 
   const ro = resource.readOnly;
+  function input(f: Field) {
+    const bio = teacher && f.name === 'bio' ? readResume(values.bio ?? '') : null;
+    return <FieldInput key={f.name} staffName={values.full_name} f={bio ? { ...f, label: 'Kasbiy ma’lumot (ixtiyoriy)' } : formField(f)}
+      value={bio ? bio.text : values[f.name]} current={initial?.[f.name]} file={files[f.name]}
+      disabled={ro || busy} onChange={v => set(f.name, bio ? writeResume(v, bio.link) : v)}
+      onFile={async (file) => {
+        const small = await shrinkImage(file);
+        setFiles(p => ({ ...p, [f.name]: small }));
+      }} wide={inline && f.type === 'textarea'} />;
+  }
   return (
-    <form onSubmit={submit} className={`space-y-4 ${inline ? 'rounded-3xl bg-white p-6 shadow-sm sm:p-8' : ''}`}>
-      <div className={inline ? 'grid gap-4 sm:grid-cols-2' : 'space-y-4'}>
-        {resource.fields.map((f) => <FieldInput key={f.name} f={formField(f)} value={values[f.name]} current={initial?.[f.name]} file={files[f.name]} disabled={ro} onChange={(v) => set(f.name, v)} onFile={async (file) => { const small = await shrinkImage(file); setFiles((p) => ({ ...p, [f.name]: small })); }} wide={inline && (f.type === 'textarea')} />)}
-      </div>
-      {error && <p className="rounded-xl bg-red-50 p-3 text-sm font-semibold text-red-700">{error}</p>}
-      {!ro && <button disabled={busy} className="btn-primary rounded-xl disabled:opacity-60">{busy ? 'Saqlanmoqda…' : 'Saqlash'}</button>}
+    <form onInvalidCapture={showInvalidField} onSubmit={submit} className={`space-y-4 ${inline ? 'rounded-3xl bg-white p-6 shadow-sm sm:p-8' : ''}`}>
+      {teacher && <>
+        <div role="group" aria-label="Ma’lumot kiritish usuli" className="grid grid-cols-2 gap-1 rounded-2xl bg-slate-100 p-1">
+          {[true, false].map(mode => <button key={String(mode)} type="button" disabled={busy}
+            aria-pressed={importMode === mode} onClick={() => { switchMode(mode); }}
+            className="rounded-xl px-3 py-3 text-sm font-bold transition aria-pressed:bg-brand-700 aria-pressed:text-white">
+            {mode ? 'Rezyumedan' : 'Qo‘lda'}
+          </button>)}
+        </div>
+        <div hidden={!importMode}>
+          <ResumeEditor id={initial?.id} link={readResume(initial?.bio ?? '').link}
+            disabled={ro || busy || !importMode} onFile={onResume} onChecking={setChecking} />
+        </div>
+      </>}
+      {!importMode ? <div className={inline ? 'grid gap-4 sm:grid-cols-2' : 'space-y-4'}>
+        {resource.fields.map(input)}
+      </div> : checking ? <p role="status" className="text-sm">Rezyume tekshirilmoqda…</p> :
+        resume ? <div className="space-y-3">
+          <p className="text-sm font-bold">Ma’lumotlarni tekshiring. Bo‘sh qolgan majburiy maydonlarni to‘ldiring.</p>
+          {resource.fields.map(f => {
+            if (f.type === 'image' || f.name === 'bio') return null;
+            if (f.type === 'checkbox') return input(f);
+            const value = values[f.name];
+            if (editable.includes(f.name)) return input(f);
+            const label = f.options?.find(o => o.value === value)?.label ?? value;
+            return <div key={f.name} className="flex flex-wrap items-center gap-2 rounded-xl bg-slate-50 px-3 py-2 text-sm">
+              <span className="text-slate-600">{f.label}</span>
+              <strong className="break-words">{label || '—'}</strong>
+              <button type="button" onClick={() => setEditable(prev => [...prev, f.name])} className="ml-auto text-xs font-bold text-brand-700">
+                {value ? 'Tahrirlash' : 'Qo‘shish'}
+              </button>
+            </div>;
+          })}
+        </div> : null}
+      {!ro && <button disabled={busy || !canSave} className="btn-primary rounded-xl disabled:opacity-60">{busy ? 'Saqlanmoqda…' : 'Saqlash'}</button>}
     </form>
   );
 }
 
-function FieldInput({ f, value, current, file, disabled, onChange, onFile, wide }: { f: Field; value: any; current: any; file?: File; disabled?: boolean; onChange: (v: any) => void; onFile: (f: File) => void; wide?: boolean }) {
+function FieldInput({ staffName, f, value, current, file, disabled, onChange, onFile, wide }: { staffName?: string; f: Field; value: any; current: any; file?: File; disabled?: boolean; onChange: (v: any) => void; onFile: (f: File) => void; wide?: boolean }) {
   // Tanlangan rasm uchun vaqtinchalik URL — har renderda yangisi yaratilib, xotira to'lib ketmasin
   const [filePreview, setFilePreview] = useState<string | null>(null);
   useEffect(() => {
@@ -388,7 +482,7 @@ function FieldInput({ f, value, current, file, disabled, onChange, onFile, wide 
   }, [file]);
   const label = <span className="mb-1.5 block text-sm font-bold">{f.label}{f.required && <span className="text-red-500"> *</span>}</span>;
   const wrap = (child: React.ReactNode) => <label className={`block ${wide ? 'sm:col-span-2' : ''}`}>{label}{child}{f.hint && <span className="mt-1 block text-xs text-slate-400">{f.hint}</span>}</label>;
-  if (f.type === 'checkbox') return <label className="flex items-center gap-3 text-sm font-bold"><input type="checkbox" checked={!!value} disabled={disabled} onChange={(e) => onChange(e.target.checked)} className="h-5 w-5 rounded accent-brand-600" /> {f.label}</label>;
+  if (f.type === 'checkbox') return <label className="flex items-center gap-3 text-sm font-bold"><input type="checkbox" checked={!!value} disabled={disabled} onChange={(e) => onChange(e.target.checked)} className="panel-check" /> {f.label}</label>;
   if (f.type === 'textarea') return wrap(<textarea rows={4} value={value ?? ''} disabled={disabled} required={f.required} onChange={(e) => onChange(e.target.value)} className="field resize-y" />);
   if (f.type === 'select') {
     // Backend'dan ro'yxatda yo'q eski qiymat kelsa ham yo'qolib ketmasin
@@ -415,7 +509,7 @@ function FieldInput({ f, value, current, file, disabled, onChange, onFile, wide 
   if (f.type === 'image') {
     const preview = filePreview ?? mediaUrl(current);
     return wrap(<div className="flex items-center gap-4">
-      {preview ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={preview} alt="" className="h-16 w-16 rounded-2xl object-cover" /> : <span className="h-16 w-16 rounded-2xl bg-slate-100" />}
+      {f.name === 'photo' ? <StaffPhoto large name={staffName} src={filePreview ?? teacherPhotoUrl(current)} /> : preview ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={preview} alt="" className="h-16 w-16 rounded-2xl object-cover" /> : <span className="h-16 w-16 rounded-2xl bg-slate-100" />}
       <input type="file" accept="image/*" required={f.required} disabled={disabled} onChange={(e) => e.target.files?.[0] && onFile(e.target.files[0])} className="text-sm file:mr-3 file:rounded-full file:border-0 file:bg-brand-50 file:px-4 file:py-2 file:font-bold file:text-brand-700 hover:file:bg-brand-100" />
     </div>);
   }

@@ -1,7 +1,8 @@
 'use client';
+import { toast, requestMessage, showInvalidField } from '@/components/Toasts';
 
 import { useRef, useState } from 'react';
-import { Send, CheckCircle2, AlertCircle } from 'lucide-react';
+import { Send } from 'lucide-react';
 import { formatUzPhone, uzPhoneDigits, UZ_PHONE_DIGITS } from '@/lib/phone';
 
 const empty = { name: '', phone: '', email: '', message: '' };
@@ -12,8 +13,7 @@ export default function ContactForm({ id }: { id?: string }) {
   // Spamdan himoya: botlar to'ldiradigan yashirin maydon va forma ochilgan vaqt
   const [website, setWebsite] = useState('');
   const startedAt = useRef(Date.now());
-  const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
-  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setForm({ ...form, [k]: e.target.value });
   const setPhone = (e: React.ChangeEvent<HTMLInputElement>) => setForm({ ...form, phone: uzPhoneDigits(e.target.value) });
   const phoneIncomplete = form.phone.length > 0 && form.phone.length < UZ_PHONE_DIGITS;
@@ -21,23 +21,38 @@ export default function ContactForm({ id }: { id?: string }) {
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (form.phone.length !== UZ_PHONE_DIGITS) {
-      setError('Telefon raqamini to‘liq kiriting: +998 XX XXX XX XX'); setStatus('error');
+      toast('Telefon raqamini to‘liq kiriting: +998 XX XXX XX XX', 'error');
       return;
     }
-    setStatus('loading'); setError('');
+    if (busy) return;
+    setBusy(true);
     try {
       const payload = { ...form, phone: `+998 ${formatUzPhone(form.phone)}`, website, elapsed: Date.now() - startedAt.current };
       const res = await fetch('/api/contact', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
-      const data = await res.json().catch(() => null);
-      if (res.ok) { setStatus('success'); setForm(empty); startedAt.current = Date.now(); }
-      else { setError(data?.error ? (typeof data.error === 'string' ? data.error : JSON.stringify(data.error)) : `Xatolik (HTTP ${res.status})`); setStatus('error'); }
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Server bilan aloqa uzildi'); setStatus('error');
+      if (res.ok) {
+        toast('Murojaatingiz qabul qilindi. Rahmat!');
+        setForm(empty);
+        startedAt.current = Date.now();
+      } else {
+        const data = await res.json().catch(() => null);
+        const reason = typeof data?.error === 'string' ? data.error : '';
+        if (res.status === 400 && reason.startsWith('Forma juda tez')) {
+          toast('Bir necha soniya kutib, murojaatni qayta yuboring.', 'info');
+        } else if (res.status === 400) {
+          toast('Ism-familiya va telefonni tekshiring. Murojaat kamida 3 belgidan iborat bo‘lsin.', 'error');
+        } else {
+          toast(requestMessage(res.status, 'Murojaat yuborilmadi. Birozdan so‘ng qayta urinib ko‘ring.'), 'error');
+        }
+      }
+    } catch {
+      toast(requestMessage(undefined, ''), 'error');
+    } finally {
+      setBusy(false);
     }
   }
 
   return (
-    <form id={id} onSubmit={submit} className="card relative mx-auto w-full max-w-2xl space-y-4 p-6 sm:p-8">
+    <form onInvalidCapture={showInvalidField} id={id} onSubmit={submit} className="card relative mx-auto w-full max-w-2xl space-y-4 p-6 sm:p-8">
       {/* Odamlarga ko'rinmaydi; bot to'ldirsa murojaat jim tashlab yuboriladi */}
       <div aria-hidden="true" className="absolute -left-[9999px] h-0 w-0 overflow-hidden">
         <label>Veb-sayt<input tabIndex={-1} autoComplete="off" name="website" value={website} onChange={(e) => setWebsite(e.target.value)} /></label>
@@ -71,11 +86,9 @@ export default function ContactForm({ id }: { id?: string }) {
       <label className="block text-sm font-bold">Murojaat matni
         <textarea required rows={5} maxLength={3000} value={form.message} onChange={set('message')} placeholder="Murojaatingizni yozing" className="field mt-1.5 resize-y font-normal" />
       </label>
-      <button disabled={status === 'loading'} className="btn-primary w-full rounded-xl disabled:opacity-60">
-        <Send className="h-4 w-4" /> {status === 'loading' ? 'Yuborilmoqda…' : 'Murojaatni yuborish'}
+      <button disabled={busy} className="btn-primary w-full rounded-xl disabled:opacity-60">
+        <Send className="h-4 w-4" /> {busy ? 'Yuborilmoqda…' : 'Murojaatni yuborish'}
       </button>
-      {status === 'success' && <p className="flex items-center gap-2 rounded-xl bg-emerald-50 p-3 text-sm font-semibold text-emerald-700"><CheckCircle2 className="h-4 w-4" /> Murojaatingiz qabul qilindi. Rahmat!</p>}
-      {status === 'error' && <p className="flex items-center gap-2 rounded-xl bg-red-50 p-3 text-sm font-semibold text-red-700"><AlertCircle className="h-4 w-4" /> {error}</p>}
     </form>
   );
 }
