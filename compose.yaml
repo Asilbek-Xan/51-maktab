@@ -1,0 +1,22 @@
+services:
+  web:
+    build:
+      context: .
+      args:
+        API_BASE_URL: ${API_BASE_URL:-https://maktab51.pythonanywhere.com}
+        NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL:-}
+    environment:
+      API_BASE_URL: ${API_BASE_URL:-https://maktab51.pythonanywhere.com}
+      NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL:-}
+    volumes:
+      - resumes:/app/.resumes
+    ports:
+      - "127.0.0.1:${WEB_PORT:-3000}:3000"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/admin/login').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  resumes:
