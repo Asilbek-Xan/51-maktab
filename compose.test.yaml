@@ -1,0 +1,23 @@
+# To'liq test uchun: web soxta Django (mock) bilan ishlaydi. ./scripts/docker-full-test.sh
+services:
+  mock:
+    image: node:26-bookworm-slim
+    command: ["node", "/mock/mock-api.mjs"]
+    volumes:
+      - ./scripts/mock-api.mjs:/mock/mock-api.mjs:ro
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+  web:
+    environment:
+      API_BASE_URL: http://mock:8000
+    depends_on:
+      mock:
+        condition: service_healthy
+    volumes: !override
+      - resumes-test:/app/.resumes
+
+volumes:
+  resumes-test:
